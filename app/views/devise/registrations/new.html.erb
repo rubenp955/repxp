@@ -1,40 +1,91 @@
-<h2>Join RepXP</h2>
+<div class="repxp-auth-shell">
+  <div class="repxp-auth-card">
 
-<p>Track your strength. Celebrate your progress. Level up.</p>
+    <div class="repxp-auth-eyebrow">
+      YOUR JOURNEY STARTS HERE
+    </div>
 
-<%= simple_form_for(resource, as: resource_name, url: registration_path(resource_name)) do |f| %>
-  <%= f.error_notification %>
+    <h1>Join Rep<span>XP</span></h1>
 
-  <div class="form-inputs">
-    <%= f.input :name,
-                label: "Full name",
-                required: true,
-                autofocus: true,
-                input_html: { autocomplete: "name" } %>
+    <p class="repxp-auth-description">
+      Track your strength. Celebrate your progress. Level up.
+    </p>
 
-    <%= f.input :email,
-                required: true,
-                input_html: { autocomplete: "email" } %>
+    <%= simple_form_for(resource,
+                        as: resource_name,
+                        url: registration_path(resource_name)) do |f| %>
 
-    <%= f.input :weight_unit,
-                label: "Preferred weight unit",
-                collection: [["Pounds (lbs)", "lbs"], ["Kilograms (kg)", "kg"]],
-                selected: "lbs",
-                required: true %>
+      <%= f.error_notification %>
 
-    <%= f.input :password,
-                required: true,
-                hint: ("#{@minimum_password_length} characters minimum" if @minimum_password_length),
-                input_html: { autocomplete: "new-password" } %>
+      <div class="form-inputs">
 
-    <%= f.input :password_confirmation,
-                required: true,
-                input_html: { autocomplete: "new-password" } %>
+        <div class="repxp-auth-name-grid">
+
+          <%= f.input :first_name,
+                      label: "First name",
+                      required: true,
+                      autofocus: true,
+                      input_html: {
+                        autocomplete: "given-name",
+                        placeholder: "First name"
+                      } %>
+
+          <%= f.input :last_name,
+                      label: "Last name",
+                      required: true,
+                      input_html: {
+                        autocomplete: "family-name",
+                        placeholder: "Last name"
+                      } %>
+
+        </div>
+
+        <%= f.input :email,
+                    required: true,
+                    input_html: {
+                      autocomplete: "email",
+                      placeholder: "you@example.com"
+                    } %>
+
+        <%= f.input :weight_unit,
+                    label: "Preferred weight unit",
+                    collection: [
+                      ["Pounds (lbs)", "lbs"],
+                      ["Kilograms (kg)", "kg"]
+                    ],
+                    selected: resource.weight_unit.presence || "lbs",
+                    include_blank: false,
+                    required: true %>
+
+        <%= f.input :password,
+                    required: true,
+                    hint: ("At least #{@minimum_password_length} characters" if @minimum_password_length),
+                    input_html: {
+                      autocomplete: "new-password",
+                      placeholder: "Create a password"
+                    } %>
+
+        <%= f.input :password_confirmation,
+                    required: true,
+                    label: "Confirm password",
+                    input_html: {
+                      autocomplete: "new-password",
+                      placeholder: "Confirm your password"
+                    } %>
+
+      </div>
+
+      <div class="form-actions">
+        <%= f.button :submit, "Create account →",
+                     class: "repxp-auth-submit" %>
+      </div>
+
+    <% end %>
+
+    <div class="repxp-auth-footer">
+      Already have an account?
+      <%= link_to "Log in", new_session_path(resource_name) %>
+    </div>
+
   </div>
-
-  <div class="form-actions">
-    <%= f.button :submit, "Create account" %>
-  </div>
-<% end %>
-
-<%= render "devise/shared/links" %>
+</div>
