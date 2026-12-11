@@ -2,11 +2,17 @@
 #
 # Table name: routines
 #
-#  id         :bigint           not null, primary key
-#  name       :string
-#  created_at :datetime         not null
-#  updated_at :datetime         not null
-#  user_id    :integer
+#  id                   :bigint           not null, primary key
+#  name                 :string
+#  preset_program_key   :string
+#  preset_session_index :integer
+#  created_at           :datetime         not null
+#  updated_at           :datetime         not null
+#  user_id              :integer
+#
+# Indexes
+#
+#  index_routines_on_user_and_preset_session  (user_id,preset_program_key,preset_session_index) UNIQUE
 #
 class Routine < ApplicationRecord
   # Direct associations

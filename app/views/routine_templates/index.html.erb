@@ -1,47 +1,208 @@
-<div class="card">
-  <header>
-    <h1>
-      List of all routines
-    </h1>
-  </header>
+<% followed_routines, personal_routines = @routines.partition { |routine| routine.preset_program_key.present? } %>
 
-  <ul>
-    <% @list_of_routines.each do |a_routine| %>
-      <li>
-        <a href="/routines/<%= a_routine.id %>">
-          Routine #<%= a_routine.id %>
-        </a>
-      </li>
+<h1>My Routines</h1>
+
+<p>Build your training plan, one workout at a time.</p>
+
+<%= link_to "Back to Dashboard", root_path %>
+
+<section class="ai-quick-builder">
+
+  <h2>✦ Build Routine with AI</h2>
+
+  <p class="ai-quick-description">
+    Describe your workout in your own words.
+    We'll organize your exercises, sets and reps.
+  </p>
+
+  <%= form_with url: ai_routine_preview_path,
+                method: :post,
+                class: "ai-quick-form",
+                data: { turbo: false } do %>
+
+    <%= text_area_tag :description,
+                      nil,
+                      rows: 2,
+                      maxlength: 4000,
+                      required: true,
+                      aria: { label: "Describe your workout" },
+                      placeholder: "My chest day consists of bench press, incline dumbbell press, cable fly... 3 sets of each." %>
+
+    <%= button_tag "Generate →",
+                   type: "submit",
+                   class: "ai-quick-submit" %>
+
+  <% end %>
+
+  <p class="ai-quick-note">
+    Powered by OpenAI · Review and customize your routine before saving.
+  </p>
+
+</section>
+
+<hr>
+
+<h2 class="routine-section-heading">Followed Programs</h2>
+
+<p>
+  Structured training programs you are currently following.
+</p>
+
+<% if followed_routines.any? %>
+
+  <% followed_routines.group_by(&:preset_program_key).each do |program_key, routines| %>
+
+    <% program = PresetRoutineLibrary.find(program_key) %>
+
+    <section class="followed-program">
+
+      <div class="followed-program-header">
+
+        <div>
+
+          <h3>
+            <%= program ? program[:name] : "Training Program" %>
+          </h3>
+
+          <p>
+            <%= pluralize(routines.length, "workout") %>
+          </p>
+
+        </div>
+
+        <span class="following-badge">
+          Following
+        </span>
+
+      </div>
+
+      <% routines.sort_by { |routine| routine.preset_session_index.to_i }.each do |routine| %>
+
+        <% session = program && program[:sessions][routine.preset_session_index.to_i] %>
+
+        <div class="followed-workout">
+
+          <div>
+
+            <strong>
+              <%= session ? session[:name] : routine.name %>
+            </strong>
+
+            <p>
+              <%= pluralize(routine.routine_exercises.count, "exercise") %>
+            </p>
+
+            <%= link_to "View / Customize", routine_path(routine) %>
+
+          </div>
+
+          <%= button_to "Start Workout",
+                        routine_workouts_path(routine),
+                        method: :post,
+                        class: "followed-start-button",
+                        form: { data: { turbo: false } } %>
+
+        </div>
+
+      <% end %>
+
+    </section>
+
+  <% end %>
+
+<% else %>
+
+  <p>
+    You're not following any training programs yet.
+    Explore the library to find a program that fits your goals.
+  </p>
+
+<% end %>
+
+<%= link_to "Explore Training Programs →",
+            preset_routines_path,
+            class: "ai-builder-link" %>
+
+<hr>
+
+<h2 class="routine-section-heading">Create a Routine Manually</h2>
+
+<p>Start from scratch and choose your own exercises.</p>
+
+<%= form_with url: routines_path,
+              method: :post,
+              scope: :routine,
+              data: { turbo: false } do |f| %>
+
+  <%= f.label :name, "Routine name" %>
+
+  <%= f.text_field :name,
+                   placeholder: "e.g. Chest & Triceps",
+                   required: true %>
+
+  <%= f.submit "Create Routine" %>
+
+<% end %>
+
+<hr>
+
+<h2 class="routine-section-heading">Your Saved Routines</h2>
+
+<% if personal_routines.any? %>
+
+  <div class="saved-routines-grid">
+
+    <% personal_routines.each do |routine| %>
+
+      <%= link_to routine_path(routine),
+                  class: "saved-routine-card" do %>
+
+        <div class="saved-routine-icon">
+
+          <svg width="24"
+               height="24"
+               viewBox="0 0 24 24"
+               fill="none"
+               stroke="currentColor"
+               stroke-width="1.8"
+               stroke-linecap="round"
+               stroke-linejoin="round">
+
+            <path d="m6.5 6.5 11 11"/>
+            <path d="m21 21-1-1"/>
+            <path d="m3 3 1 1"/>
+            <path d="m18 22 4-4"/>
+            <path d="m2 6 4-4"/>
+            <path d="m3 10 7-7"/>
+            <path d="m14 21 7-7"/>
+
+          </svg>
+
+        </div>
+
+        <h3><%= routine.name %></h3>
+
+        <p>
+          <%= pluralize(routine.routine_exercises.count, "exercise") %>
+        </p>
+
+        <div class="saved-routine-footer">
+
+          <span>View Routine</span>
+          <span>→</span>
+
+        </div>
+
+      <% end %>
+
     <% end %>
-  </ul>
-</div>
 
-<div class="card">
-  <header>
-    <h2>
-      Add a new routine
-    </h2>
-  </header>
+  </div>
 
-  <form action="/insert_routine" method="post">
-    <div>
-      <label for="user_id_field">
-        User
-      </label>
+<% else %>
 
-      <input type="number" id="user_id_field" name="user_id_param">
-    </div>
+  <p>
+    No personal routines yet. Build your first routine with AI or create one manually.
+  </p>
 
-    <div>
-      <label for="name_field">
-        Name
-      </label>
-
-      <input type="text" id="name_field" name="name_param">
-    </div>
-
-    <button type="submit">
-      Create routine
-    </button>
-  </form>
-</div>
+<% end %>

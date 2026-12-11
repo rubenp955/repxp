@@ -1,62 +1,59 @@
 class ExerciseSetsController < ApplicationController
-  def index
-    matching_exercise_sets = ExerciseSet.all
-
-    @list_of_exercise_sets = matching_exercise_sets.order({ :created_at => :desc })
-
-    render({ :template => "exercise_set_templates/index" })
-  end
-
-  def show
-    the_id = params.fetch("path_id")
-
-    matching_exercise_sets = ExerciseSet.where({ :id => the_id })
-
-    @the_exercise_set = matching_exercise_sets.at(0)
-
-    render({ :template => "exercise_set_templates/show" })
-  end
-
-  def create
-    the_exercise_set = ExerciseSet.new
-    the_exercise_set.workout_exercise_id = params.fetch("workout_exercise_id_param")
-    the_exercise_set.set_number = params.fetch("set_number_param")
-    the_exercise_set.weight = params.fetch("weight_param")
-    the_exercise_set.reps = params.fetch("reps_param")
-    the_exercise_set.completed = params.fetch("completed_param", false)
-
-    if the_exercise_set.valid?
-      the_exercise_set.save
-      redirect_to("/exercise_sets", { :notice => "Exercise set created successfully." })
-    else
-      redirect_to("/exercise_sets", { :alert => the_exercise_set.errors.full_messages.to_sentence })
-    end
-  end
+  before_action :authenticate_user!
 
   def update
-    the_id = params.fetch("path_id")
-    the_exercise_set = ExerciseSet.where({ :id => the_id }).at(0)
+    workout = current_user.workouts.find(params[:workout_id])
 
-    the_exercise_set.workout_exercise_id = params.fetch("workout_exercise_id_param")
-    the_exercise_set.set_number = params.fetch("set_number_param")
-    the_exercise_set.weight = params.fetch("weight_param")
-    the_exercise_set.reps = params.fetch("reps_param")
-    the_exercise_set.completed = params.fetch("completed_param", false)
+    exercise_set = ExerciseSet
+      .joins(:workout_exercise)
+      .where(workout_exercises: { workout_id: workout.id })
+      .find(params[:id])
 
-    if the_exercise_set.valid?
-      the_exercise_set.save
-      redirect_to("/exercise_sets/#{the_exercise_set.id}", { :notice => "Exercise set updated successfully." } )
+    if workout.completed_at.present?
+      redirect_to workout_path(workout),
+                  alert: "This workout has already been completed.",
+                  status: :see_other
+      return
+    end
+
+    weight = BigDecimal(exercise_set_params[:weight].to_s, exception: false)
+    reps = Integer(exercise_set_params[:reps].to_s, 10, exception: false)
+
+    if weight.nil? || !weight.finite? || weight.negative? || reps.nil? || reps < 1
+      redirect_to workout_path(workout),
+                  alert: "Enter a valid weight and number of repetitions.",
+                  status: :see_other
+      return
+    end
+
+    if current_user.weight_unit == "kg"
+      weight = weight / BigDecimal("0.45359237")
+    end
+
+    already_completed = exercise_set.completed?
+
+    if exercise_set.update(
+      weight: weight,
+      reps: reps,
+      completed: true
+    )
+      unless already_completed
+        flash[:rest_started_at] = (Time.current.to_f * 1000).to_i
+      end
+
+      redirect_to workout_path(workout),
+                  notice: "Set saved!",
+                  status: :see_other
     else
-      redirect_to("/exercise_sets/#{the_exercise_set.id}", { :alert => the_exercise_set.errors.full_messages.to_sentence })
+      redirect_to workout_path(workout),
+                  alert: exercise_set.errors.full_messages.to_sentence,
+                  status: :see_other
     end
   end
 
-  def destroy
-    the_id = params.fetch("path_id")
-    the_exercise_set = ExerciseSet.where({ :id => the_id }).at(0)
+  private
 
-    the_exercise_set.destroy
-
-    redirect_to("/exercise_sets", { :notice => "Exercise set deleted successfully." } )
+  def exercise_set_params
+    params.require(:exercise_set).permit(:weight, :reps)
   end
 end

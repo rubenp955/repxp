@@ -1,71 +1,64 @@
-<div class="card">
-  <header>
-    <h1>
-      List of all workouts
-    </h1>
-  </header>
+<h1>Workout History</h1>
 
-  <ul>
-    <% @list_of_workouts.each do |a_workout| %>
-      <li>
-        <a href="/workouts/<%= a_workout.id %>">
-          Workout #<%= a_workout.id %>
-        </a>
-      </li>
-    <% end %>
-  </ul>
-</div>
+<p>Every session tells a story. Look how far you've come.</p>
 
-<div class="card">
-  <header>
-    <h2>
-      Add a new workout
-    </h2>
-  </header>
+<%= link_to "Back to Dashboard", root_path %>
 
-  <form action="/insert_workout" method="post">
-    <div>
-      <label for="user_id_field">
-        User
-      </label>
+<hr>
 
-      <input type="number" id="user_id_field" name="user_id_param">
-    </div>
+<% if @active_workouts.any? %>
 
-    <div>
-      <label for="routine_id_field">
-        Routine
-      </label>
+  <h2>Workouts in Progress</h2>
 
-      <input type="number" id="routine_id_field" name="routine_id_param">
-    </div>
+  <% @active_workouts.each do |workout| %>
 
-    <div>
-      <label for="started_at_field">
-        Started at
-      </label>
+    <h3><%= workout.routine&.name || "Workout" %></h3>
 
-      <input type="datetime-local" id="started_at_field" name="started_at_param">
-    </div>
+    <p>
+      Started:
+      <%= workout.started_at.strftime("%B %d, %Y at %I:%M %p") %>
+    </p>
 
-    <div>
-      <label for="completed_at_field">
-        Completed at
-      </label>
+    <%= link_to "Resume Workout", workout_path(workout) %>
 
-      <input type="datetime-local" id="completed_at_field" name="completed_at_param">
-    </div>
+    <hr>
 
-    <div>
-      <label for="session_note_field">
-        Session note
-      </label>
+  <% end %>
 
-      <textarea id="session_note_field" name="session_note_param" rows="3"></textarea>
-    </div>
+<% end %>
 
-    <button type="submit">
-      Create workout
-    </button>
-  </form>
-</div>
+<h2>Completed Workouts</h2>
+
+<% if @completed_workouts.any? %>
+
+  <% @completed_workouts.each do |workout| %>
+
+    <h3><%= workout.routine&.name || "Workout" %></h3>
+
+    <p>
+      <%= workout.completed_at.strftime("%A, %B %d, %Y") %>
+    </p>
+
+    <p>
+      <strong>Duration:</strong>
+      <%= distance_of_time_in_words(
+        workout.started_at,
+        workout.completed_at
+      ) %>
+    </p>
+
+    <p>+100 XP earned</p>
+
+    <%= link_to "View Workout", workout_path(workout) %>
+
+    <hr>
+
+  <% end %>
+
+<% else %>
+
+  <p>No completed workouts yet. Your journey starts with your first session!</p>
+
+  <%= link_to "Explore My Routines", routines_path %>
+
+<% end %>

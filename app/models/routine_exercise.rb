@@ -13,13 +13,18 @@
 #  routine_id     :integer
 #
 class RoutineExercise < ApplicationRecord
-  # Direct associations
-  belongs_to :routine
-  belongs_to :exercise
+  belongs_to :routine, optional: false
+  belongs_to :exercise, optional: false
 
-  # Validations
-  validates :position, numericality: { only_integer: true, greater_than: 0 }
-  validates :target_sets, numericality: { only_integer: true, greater_than: 0 }
-  validates :target_rep_min, numericality: { only_integer: true, greater_than: 0 }
-  validates :target_rep_max, numericality: { only_integer: true, greater_than_or_equal_to: :target_rep_min }
+  validates :position, :target_sets, :target_rep_min, :target_rep_max,
+            numericality: {
+              only_integer: true,
+              greater_than: 0
+            }
+
+  validates :target_rep_max,
+            numericality: {
+              greater_than_or_equal_to: :target_rep_min
+            },
+            if: -> { target_rep_min.present? }
 end

@@ -1,0 +1,308 @@
+<p class="eyebrow">Your training journey</p>
+
+<h1>Welcome back, <%= current_user.name.presence || "Athlete" %>.</h1>
+
+<p class="muted">Every rep counts. Keep building.</p>
+
+<div class="dashboard-top">
+
+  <section class="training-hero">
+
+    <div class="hero-content">
+
+      <p class="eyebrow">Built by repetition</p>
+
+      <h2 class="hero-title">
+        TRAIN.<br>
+        TRACK.<br>
+        <span>LEVEL UP.</span>
+      </h2>
+
+      <p class="muted">
+        Your next milestone starts with your next rep.
+      </p>
+
+      <%= link_to "Start a Workout ↗",
+                  routines_path,
+                  class: "btn" %>
+
+    </div>
+
+    <div class="hero-illustration">
+
+      <svg viewBox="0 0 200 200"
+           fill="none"
+           aria-hidden="true">
+
+        <defs>
+          <linearGradient id="metal"
+                          x1="0" y1="0"
+                          x2="1" y2="1">
+            <stop offset="0%" stop-color="#ebc2a0"/>
+            <stop offset="50%" stop-color="#b87347"/>
+            <stop offset="100%" stop-color="#513323"/>
+          </linearGradient>
+        </defs>
+
+        <g transform="rotate(-35 100 100)">
+
+          <rect x="12" y="94"
+                width="176" height="12"
+                rx="4" fill="url(#metal)"/>
+
+          <rect x="25" y="72"
+                width="18" height="56"
+                rx="5" fill="#63422e"
+                stroke="#d99b6c"/>
+
+          <rect x="45" y="50"
+                width="22" height="100"
+                rx="5" fill="url(#metal)"/>
+
+          <rect x="133" y="50"
+                width="22" height="100"
+                rx="5" fill="url(#metal)"/>
+
+          <rect x="157" y="72"
+                width="18" height="56"
+                rx="5" fill="#63422e"
+                stroke="#d99b6c"/>
+
+        </g>
+
+      </svg>
+
+    </div>
+
+  </section>
+
+  <section class="level-card">
+
+    <p class="eyebrow">Athlete progression</p>
+
+    <div class="level-heading">
+
+      <div>
+        <p class="muted">Current level</p>
+
+        <h2><%= format("%02d", @level) %></h2>
+      </div>
+
+      <div class="level-emblem">
+
+        <svg width="34" height="34"
+             viewBox="0 0 24 24"
+             fill="none"
+             stroke="currentColor"
+             stroke-width="1.8"
+             stroke-linejoin="round"
+             aria-hidden="true">
+
+          <path d="M13 2L3 14h8l-1 8L21 10h-8l1-8z"/>
+
+        </svg>
+
+      </div>
+
+    </div>
+
+    <p class="xp-number">
+      <%= number_with_delimiter(@xp) %> XP
+    </p>
+
+    <progress value="<%= @level_progress %>"
+              max="500"
+              aria-label="Progress toward next level">
+    </progress>
+
+    <p class="muted">
+      <%= 500 - @level_progress %> XP until Level <%= @level + 1 %>
+    </p>
+
+    <%= link_to "Explore Your Progress",
+                progress_path %>
+
+  </section>
+
+</div>
+
+<p class="eyebrow">Lifetime statistics</p>
+
+<h2>Training Performance</h2>
+
+<% stats = [
+  [
+    "Workouts completed",
+    number_with_delimiter(@total_workouts),
+    "Sessions",
+    "M6 7v10M3 10v4M18 7v10M21 10v4M6 12h12"
+  ],
+  [
+    "Sets completed",
+    number_with_delimiter(@total_sets),
+    "Sets",
+    "M12 3L3 8l9 5 9-5-9-5zM3 12l9 5 9-5M3 16l9 5 9-5"
+  ],
+  [
+    "Total repetitions",
+    number_with_delimiter(@total_reps),
+    "Reps",
+    "M20 7H7a4 4 0 000 8h13M16 3l4 4-4 4M8 11l-4 4 4 4"
+  ],
+  [
+    "Training volume",
+    number_with_delimiter((@total_volume * @weight_multiplier).round),
+    "#{@weight_unit} lifted",
+    "M3 17l6-6 4 4 8-9M15 6h6v6"
+  ]
+] %>
+
+<div class="stats-grid">
+
+  <% stats.each do |label, value, unit, icon_path| %>
+
+    <div class="stat-card">
+
+      <div class="stat-icon">
+
+        <svg width="26" height="26"
+             viewBox="0 0 24 24"
+             fill="none"
+             stroke="currentColor"
+             stroke-width="1.8"
+             stroke-linecap="round"
+             stroke-linejoin="round"
+             aria-hidden="true">
+
+          <path d="<%= icon_path %>"/>
+
+        </svg>
+
+      </div>
+
+      <div class="stat-label"><%= label %></div>
+
+      <div class="stat-value"><%= value %></div>
+
+      <div class="muted"><%= unit %></div>
+
+    </div>
+
+  <% end %>
+
+</div>
+
+<div class="dashboard-columns">
+
+  <section class="panel">
+
+    <p class="eyebrow">Your achievements</p>
+
+    <h2>Personal Records</h2>
+
+    <% if @personal_records.any? %>
+
+      <% @personal_records.sort.each do |exercise, weight| %>
+
+        <div class="record-row">
+
+          <div class="record-icon">
+
+            <svg width="22" height="22"
+                 viewBox="0 0 24 24"
+                 fill="none"
+                 stroke="currentColor"
+                 stroke-width="1.6"
+                 stroke-linecap="round"
+                 stroke-linejoin="round"
+                 aria-hidden="true">
+
+              <path d="M8 3h8v8a4 4 0 01-8 0V3zM8 5H4v3a4 4 0 004 4M16 5h4v3a4 4 0 01-4 4M12 15v5M8 21h8"/>
+
+            </svg>
+
+          </div>
+
+          <div class="record-info">
+
+            <strong><%= exercise %></strong>
+
+            <div class="muted">Personal best</div>
+
+          </div>
+
+          <strong class="record-weight">
+
+            <%= (weight * @weight_multiplier).round(1) %>
+            <%= @weight_unit %>
+
+          </strong>
+
+        </div>
+
+      <% end %>
+
+      <p>
+        <%= link_to "View Strength Progression ↗", progress_path %>
+      </p>
+
+    <% else %>
+
+      <p class="muted">
+        Your first personal record is waiting for you.
+      </p>
+
+    <% end %>
+
+  </section>
+
+  <section class="panel">
+
+    <p class="eyebrow">Your consistency</p>
+
+    <h2>Recent Workouts</h2>
+
+    <% if @recent_workouts.any? %>
+
+      <% @recent_workouts.each do |workout| %>
+
+        <div class="workout-row">
+
+          <strong>
+            <%= link_to workout.routine&.name || "Freestyle Workout",
+                        workout_path(workout) %>
+          </strong>
+
+          <p class="muted">
+
+            <%= workout.completed_at.strftime("%B %d, %Y") %>
+
+          </p>
+
+          <span class="xp-badge">+100 XP</span>
+
+        </div>
+
+      <% end %>
+
+      <p>
+        <%= link_to "View Workout History ↗", workouts_path %>
+      </p>
+
+    <% else %>
+
+      <p class="muted">
+        Your workout history starts with your first session.
+      </p>
+
+    <% end %>
+
+  </section>
+
+</div>
+
+<footer class="dashboard-footer">
+
+  RepXP — Every rep counts.
+
+</footer>

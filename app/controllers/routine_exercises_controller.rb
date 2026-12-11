@@ -1,64 +1,47 @@
 class RoutineExercisesController < ApplicationController
-  def index
-    matching_routine_exercises = RoutineExercise.all
-
-    @list_of_routine_exercises = matching_routine_exercises.order({ :created_at => :desc })
-
-    render({ :template => "routine_exercise_templates/index" })
-  end
-
-  def show
-    the_id = params.fetch("path_id")
-
-    matching_routine_exercises = RoutineExercise.where({ :id => the_id })
-
-    @the_routine_exercise = matching_routine_exercises.at(0)
-
-    render({ :template => "routine_exercise_templates/show" })
-  end
-
-  def create
-    the_routine_exercise = RoutineExercise.new
-    the_routine_exercise.routine_id = params.fetch("routine_id_param")
-    the_routine_exercise.exercise_id = params.fetch("exercise_id_param")
-    the_routine_exercise.position = params.fetch("position_param")
-    the_routine_exercise.target_sets = params.fetch("target_sets_param")
-    the_routine_exercise.target_rep_min = params.fetch("target_rep_min_param")
-    the_routine_exercise.target_rep_max = params.fetch("target_rep_max_param")
-
-    if the_routine_exercise.valid?
-      the_routine_exercise.save
-      redirect_to("/routine_exercises", { :notice => "Routine exercise created successfully." })
-    else
-      redirect_to("/routine_exercises", { :alert => the_routine_exercise.errors.full_messages.to_sentence })
-    end
-  end
+  before_action :authenticate_user!
 
   def update
-    the_id = params.fetch("path_id")
-    the_routine_exercise = RoutineExercise.where({ :id => the_id }).at(0)
+    routine = current_user.routines.find(params[:routine_id])
 
-    the_routine_exercise.routine_id = params.fetch("routine_id_param")
-    the_routine_exercise.exercise_id = params.fetch("exercise_id_param")
-    the_routine_exercise.position = params.fetch("position_param")
-    the_routine_exercise.target_sets = params.fetch("target_sets_param")
-    the_routine_exercise.target_rep_min = params.fetch("target_rep_min_param")
-    the_routine_exercise.target_rep_max = params.fetch("target_rep_max_param")
+    routine_exercise = routine.routine_exercises.find(params[:id])
 
-    if the_routine_exercise.valid?
-      the_routine_exercise.save
-      redirect_to("/routine_exercises/#{the_routine_exercise.id}", { :notice => "Routine exercise updated successfully." } )
+    if routine_exercise.update(routine_exercise_params)
+      redirect_to routine_path(routine),
+                  notice: "Exercise targets updated!",
+                  status: :see_other
     else
-      redirect_to("/routine_exercises/#{the_routine_exercise.id}", { :alert => the_routine_exercise.errors.full_messages.to_sentence })
+      redirect_to routine_path(routine),
+                  alert: routine_exercise.errors.full_messages.to_sentence,
+                  status: :see_other
     end
   end
 
   def destroy
-    the_id = params.fetch("path_id")
-    the_routine_exercise = RoutineExercise.where({ :id => the_id }).at(0)
+    routine = current_user.routines.find(params[:routine_id])
 
-    the_routine_exercise.destroy
+    routine.with_lock do
+      routine_exercise = routine.routine_exercises.find(params[:id])
 
-    redirect_to("/routine_exercises", { :notice => "Routine exercise deleted successfully." } )
+      routine_exercise.destroy!
+
+      routine.routine_exercises.order(:position).each_with_index do |exercise, index|
+        exercise.update!(position: index + 1)
+      end
+    end
+
+    redirect_to routine_path(routine),
+                notice: "Exercise removed from routine.",
+                status: :see_other
+  end
+
+  private
+
+  def routine_exercise_params
+    params.require(:routine_exercise).permit(
+      :target_sets,
+      :target_rep_min,
+      :target_rep_max
+    )
   end
 end

@@ -1,0 +1,115 @@
+<h1>Your Progress</h1>
+
+<p>Strength isn't built in a day. Every session is part of your journey.</p>
+
+<%= link_to "Back to Dashboard", root_path %>
+
+<hr>
+
+<h2>Strength Progression</h2>
+
+<% if @selected_exercise.present? %>
+
+  <%= form_tag progress_path, method: :get do %>
+
+    <%= label_tag :exercise_id, "Select an exercise" %>
+
+    <%= select_tag :exercise_id,
+                   options_from_collection_for_select(
+                     @exercises,
+                     :id,
+                     :name,
+                     @selected_exercise.id
+                   ) %>
+
+    <%= submit_tag "View Progress" %>
+
+  <% end %>
+
+  <h3><%= @selected_exercise.name %></h3>
+
+  <p>
+    <strong>Personal best:</strong>
+    <%= @personal_best %> <%= @weight_unit %>
+  </p>
+
+  <% if @exercise_points.size > 1 %>
+
+    <p>
+      <strong>Change since first recorded workout:</strong>
+
+      <%= "+" if @weight_change.positive? %><%= @weight_change %>
+      <%= @weight_unit %>
+    </p>
+
+  <% end %>
+
+  <p>Heaviest logged weight per workout (<%= @weight_unit %>)</p>
+
+  <%= render "progress/line_chart",
+             points: @exercise_points,
+             chart_title: "Strength progression",
+             unit: @weight_unit %>
+
+  <p>Each point represents one completed workout.</p>
+
+  <h3>Recent Performance</h3>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Date</th>
+        <th>Heaviest Weight</th>
+        <th>Training Volume</th>
+      </tr>
+    </thead>
+
+    <tbody>
+      <% @exercise_points.reverse.first(10).each do |point| %>
+
+        <tr>
+
+          <td>
+            <%= link_to point[:date].strftime("%B %d, %Y"),
+                        workout_path(point[:workout_id]) %>
+          </td>
+
+          <td>
+            <%= point[:value] %> <%= @weight_unit %>
+          </td>
+
+          <td>
+            <%= number_with_delimiter(point[:volume]) %>
+            <%= @weight_unit %>
+          </td>
+
+        </tr>
+
+      <% end %>
+    </tbody>
+
+  </table>
+
+<% else %>
+
+  <p>Your strength progression will appear after your first completed workout.</p>
+
+<% end %>
+
+<hr>
+
+<h2>Weekly Training Volume</h2>
+
+<p>Total weight × repetitions across all exercises over the last eight weeks.</p>
+
+<%= render "progress/line_chart",
+           points: @weekly_points,
+           chart_title: "Weekly training volume",
+           unit: @weight_unit %>
+
+<p>Weeks with no logged workouts appear as zero. Rest and recovery are part of the process.</p>
+
+<hr>
+
+<%= link_to "My Routines", routines_path %> |
+<%= link_to "Workout History", workouts_path %>

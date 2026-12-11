@@ -1,0 +1,267 @@
+<style>
+  .preset-library {
+    max-width: 1150px;
+    margin: 0 auto;
+    padding: 24px 16px;
+  }
+
+  .preset-eyebrow {
+    color: #c48a60;
+    font-size: 11px;
+    font-weight: 750;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  .preset-muted {
+    color: #a3a3a5;
+    font-size: 13px;
+  }
+
+  .preset-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+    align-items: start;
+    margin: 28px 0;
+  }
+
+  .preset-card {
+    background: linear-gradient(145deg, #222324, #171819);
+    border: 1px solid #514033;
+    border-radius: 14px;
+    padding: 24px;
+  }
+
+  .preset-card h2 {
+    color: #e0ad86;
+    margin: 8px 0;
+    font-size: 25px;
+    letter-spacing: -0.7px;
+  }
+
+  .preset-tag {
+    display: inline-block;
+    background: #30251d;
+    border: 1px solid #654831;
+    color: #e0ad86;
+    border-radius: 5px;
+    padding: 5px 9px;
+    font-size: 11px;
+    font-weight: 650;
+    margin-bottom: 8px;
+  }
+
+  .preset-session {
+    background: #151617;
+    border: 1px solid #363739;
+    border-radius: 9px;
+    padding: 14px;
+    margin: 12px 0;
+  }
+
+  .preset-session h3 {
+    color: #e0ad86;
+    font-size: 16px;
+    margin: 0 0 12px;
+  }
+
+  .preset-session table {
+    width: 100%;
+    margin-bottom: 12px;
+    font-size: 13px;
+  }
+
+  .preset-session th,
+  .preset-session td {
+    padding: 8px 5px;
+  }
+
+  .preset-card details {
+    margin: 20px 0;
+  }
+
+  .preset-card summary {
+    color: #e0ad86;
+    cursor: pointer;
+    font-weight: 650;
+    font-size: 14px;
+  }
+
+  .preset-copy-button {
+    background: linear-gradient(135deg, #c58d61, #99613c);
+    border: 1px solid #b47c52;
+    color: #ffffff;
+    width: 100%;
+    padding: 13px 16px;
+    border-radius: 8px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .preset-single-button {
+    background: #26282a;
+    border: 1px solid #66503f;
+    color: #e0ad86;
+    width: 100%;
+    padding: 10px;
+    border-radius: 7px;
+    font-size: 13px;
+    cursor: pointer;
+  }
+
+  .preset-copy-button:hover,
+  .preset-single-button:hover {
+    filter: brightness(1.15);
+  }
+
+  .preset-card .button_to {
+    margin: 0;
+  }
+
+  .preset-missing {
+    color: #e3a29b;
+    font-size: 12px;
+  }
+
+  @media (max-width: 750px) {
+    .preset-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .preset-card {
+      padding: 18px;
+    }
+  }
+</style>
+
+<div class="preset-library">
+
+  <%= link_to "← Back to My Routines", routines_path %>
+
+  <p class="preset-eyebrow">RepXP · Training Library</p>
+
+  <h1>Explore Training Programs</h1>
+
+  <p>
+    Find a starting point. Make it your own.
+  </p>
+
+  <p class="preset-muted">
+    Explore original RepXP workout templates.
+    Follow an individual workout or an entire training program.
+    Your followed programs will remain separate from your personal routines.
+  </p>
+
+  <div class="preset-grid">
+
+    <% @programs.each do |program| %>
+
+      <section class="preset-card">
+
+        <span class="preset-tag">
+          <%= program[:goal] %>
+        </span>
+
+        <h2><%= program[:name] %></h2>
+
+        <p class="preset-muted">
+          <%= program[:frequency] %>
+          ·
+          <%= pluralize(program[:sessions].length, "workout") %>
+        </p>
+
+        <p><%= program[:description] %></p>
+
+        <details>
+
+          <summary>Preview workouts</summary>
+
+          <% program[:sessions].each_with_index do |session, index| %>
+
+            <div class="preset-session">
+
+              <h3><%= session[:name] %></h3>
+
+              <table>
+
+                <thead>
+                  <tr>
+                    <th>Exercise</th>
+                    <th>Sets</th>
+                    <th>Reps</th>
+                  </tr>
+                </thead>
+
+                <tbody>
+
+                  <% session[:exercises].each do |name, sets, rep_min, rep_max| %>
+
+                    <tr>
+                      <td><%= name %></td>
+                      <td><%= sets %></td>
+                      <td><%= rep_min %>–<%= rep_max %></td>
+                    </tr>
+
+                  <% end %>
+
+                </tbody>
+
+              </table>
+
+              <% missing = session[:exercises].map(&:first).reject { |name| @catalog.key?(name) } %>
+
+              <% if missing.empty? %>
+
+                <%= button_to "Follow This Workout",
+                              copy_preset_routine_path(program[:key]),
+                              method: :post,
+                              params: { session_index: index },
+                              class: "preset-single-button",
+                              form: { data: { turbo: false } } %>
+
+              <% else %>
+
+                <p class="preset-missing">
+                  Missing exercises: <%= missing.join(", ") %>
+                </p>
+
+              <% end %>
+
+            </div>
+
+          <% end %>
+
+        </details>
+
+        <% program_names = program[:sessions].flat_map { |session| session[:exercises].map(&:first) } %>
+
+        <% if program_names.all? { |name| @catalog.key?(name) } %>
+
+          <%= button_to "Follow Program →",
+                        copy_preset_routine_path(program[:key]),
+                        method: :post,
+                        class: "preset-copy-button",
+                        form: { data: { turbo: false } } %>
+
+        <% else %>
+
+          <p class="preset-missing">
+            Some exercises are unavailable in the catalog.
+          </p>
+
+        <% end %>
+
+      </section>
+
+    <% end %>
+
+  </div>
+
+  <p class="preset-muted">
+    These are original RepXP templates for general strength training,
+    not individualized coaching or affiliated expert programs.
+    Adjust exercises, training volume, frequency and recovery to your needs.
+  </p>
+
+</div>

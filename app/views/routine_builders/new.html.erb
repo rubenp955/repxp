@@ -1,0 +1,356 @@
+<style>
+  .ai-builder {
+    max-width: 1050px;
+    margin: 0 auto;
+    padding: 24px 16px;
+  }
+
+  .ai-eyebrow {
+    color: #c48a60;
+    font-size: 11px;
+    font-weight: 750;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  .ai-muted {
+    color: #96999c;
+    font-size: 13px;
+  }
+
+  .ai-card {
+    background: linear-gradient(145deg, #202225, #151617);
+    border: 1px solid #38312b;
+    border-radius: 16px;
+    padding: 24px;
+    margin: 20px 0;
+  }
+
+  .ai-builder h1 {
+    font-size: clamp(28px, 5vw, 42px);
+    letter-spacing: -1.5px;
+    margin: 8px 0;
+  }
+
+  .ai-builder h2 {
+    margin-top: 8px;
+  }
+
+  .ai-builder input[type="text"],
+  .ai-builder input[type="number"],
+  .ai-builder select,
+  .ai-builder textarea {
+    width: 100%;
+    box-sizing: border-box;
+    background: #131416;
+    border: 1px solid #393b3e;
+    color: #eeeeee;
+    border-radius: 8px;
+    padding: 12px;
+  }
+
+  .ai-builder textarea {
+    resize: vertical;
+    min-height: 150px;
+  }
+
+  .ai-builder input[type="checkbox"] {
+    accent-color: #c48a60;
+  }
+
+  .ai-button {
+    border: 1px solid #a46b42;
+    background: linear-gradient(135deg, #c58d61, #99613c);
+    color: #ffffff;
+    font-weight: 700;
+    border-radius: 9px;
+    padding: 13px 20px;
+    cursor: pointer;
+    width: 100%;
+  }
+
+  .ai-button:hover {
+    filter: brightness(1.12);
+  }
+
+  .ai-exercise {
+    background: #171819;
+    border: 1px solid #343638;
+    border-radius: 12px;
+    padding: 16px;
+    margin: 12px 0;
+  }
+
+  .ai-exercise-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+
+  .ai-fields {
+    display: grid;
+    grid-template-columns: 2fr repeat(4, 1fr);
+    gap: 10px;
+    align-items: end;
+  }
+
+  .ai-field label {
+    display: block;
+    color: #a4a5a7;
+    font-size: 11px;
+    margin-bottom: 6px;
+  }
+
+  .ai-unmatched {
+    color: #e4aa7a;
+    font-size: 12px;
+    margin-top: 10px;
+  }
+
+  .ai-error {
+    background: #302120;
+    border: 1px solid #794442;
+    color: #e8aaa4;
+    border-radius: 9px;
+    padding: 15px;
+    margin: 20px 0;
+  }
+
+  .ai-assumptions {
+    background: #26201b;
+    border-left: 3px solid #b67b50;
+    padding: 15px;
+    margin: 20px 0;
+    border-radius: 6px;
+  }
+
+  .ai-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 22px;
+  }
+
+  @media (max-width: 700px) {
+    .ai-card {
+      padding: 16px;
+    }
+
+    .ai-fields {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .ai-exercise-name {
+      grid-column: 1 / -1;
+    }
+  }
+</style>
+
+<div class="ai-builder">
+
+  <%= link_to "← Back to My Routines", routines_path %>
+
+  <p class="ai-eyebrow">RepXP · Intelligent Setup</p>
+
+  <h1>AI Routine Builder</h1>
+
+  <p class="ai-muted">
+    Your workout. Your way.
+    Describe your training and we'll organize it into a routine.
+  </p>
+
+  <% if @error.present? %>
+    <div class="ai-error">
+      <%= @error %>
+    </div>
+  <% end %>
+
+  <section class="ai-card">
+
+    <p class="ai-eyebrow">Step 01</p>
+
+    <h2>Describe your workout</h2>
+
+    <p class="ai-muted">
+      Include your exercises, sets and repetitions.
+      Write naturally, just like you would in your training notebook.
+    </p>
+
+    <%= form_with url: ai_routine_preview_path, method: :post, data: { turbo: false } do %>
+
+      <%= text_area_tag :description,
+                        @description,
+                        maxlength: 4000,
+                        required: true,
+                        placeholder: "My chest day starts with bench press for 4 sets of 6–8 reps, followed by incline dumbbell press and cable fly..." %>
+
+      <p class="ai-muted">
+        Your description will be processed by OpenAI to create an editable draft.
+      </p>
+
+      <%= submit_tag "✦ Generate Routine", class: "ai-button" %>
+
+    <% end %>
+
+  </section>
+
+  <% if @draft.present? %>
+
+    <section class="ai-card">
+
+      <p class="ai-eyebrow">Step 02 · Draft Ready</p>
+
+      <h2>Review your routine</h2>
+
+      <p class="ai-muted">
+        Adjust any exercise, set count, repetition range or position before saving.
+      </p>
+
+      <% if @draft["assumptions"].present? %>
+
+        <div class="ai-assumptions">
+
+          <strong>AI notes</strong>
+
+          <ul>
+            <% @draft["assumptions"].each do |assumption| %>
+              <li><%= assumption %></li>
+            <% end %>
+          </ul>
+
+        </div>
+
+      <% end %>
+
+      <%= form_with url: ai_routine_save_path, method: :post, data: { turbo: false } do %>
+
+        <div class="ai-field">
+
+          <%= label_tag "routine_name", "Routine name" %>
+
+          <%= text_field_tag "routine[name]",
+                             @draft["name"],
+                             required: true,
+                             maxlength: 120,
+                             id: "routine_name" %>
+
+        </div>
+
+        <% @draft["exercises"].each_with_index do |exercise, index| %>
+
+          <% prefix = "routine[exercises][#{index}]" %>
+
+          <div class="ai-exercise">
+
+            <div class="ai-exercise-top">
+
+              <strong>
+                <%= exercise["requested_name"] %>
+              </strong>
+
+              <label>
+                <%= hidden_field_tag "#{prefix}[keep]", "0", id: nil %>
+
+                <%= check_box_tag "#{prefix}[keep]",
+                                  "1",
+                                  exercise.fetch("keep", "1") == "1",
+                                  id: nil %>
+
+                Include
+              </label>
+
+            </div>
+
+            <%= hidden_field_tag "#{prefix}[requested_name]", exercise["requested_name"], id: nil %>
+
+            <div class="ai-fields">
+
+              <div class="ai-field ai-exercise-name">
+
+                <label>Exercise</label>
+
+                <%= select_tag "#{prefix}[exercise_id]",
+                               grouped_options_for_select(@exercise_groups, exercise["exercise_id"]),
+                               prompt: "Choose exercise" %>
+
+              </div>
+
+              <div class="ai-field">
+
+                <label>Position</label>
+
+                <%= number_field_tag "#{prefix}[position]",
+                                     exercise["position"] || index + 1,
+                                     min: 1,
+                                     max: 25,
+                                     required: true %>
+
+              </div>
+
+              <div class="ai-field">
+
+                <label>Sets</label>
+
+                <%= number_field_tag "#{prefix}[target_sets]",
+                                     exercise["target_sets"],
+                                     min: 1,
+                                     max: 50,
+                                     required: true %>
+
+              </div>
+
+              <div class="ai-field">
+
+                <label>Min reps</label>
+
+                <%= number_field_tag "#{prefix}[target_rep_min]",
+                                     exercise["target_rep_min"],
+                                     min: 1,
+                                     max: 500,
+                                     required: true %>
+
+              </div>
+
+              <div class="ai-field">
+
+                <label>Max reps</label>
+
+                <%= number_field_tag "#{prefix}[target_rep_max]",
+                                     exercise["target_rep_max"],
+                                     min: 1,
+                                     max: 500,
+                                     required: true %>
+
+              </div>
+
+            </div>
+
+            <% if exercise["exercise_id"].blank? %>
+
+              <p class="ai-unmatched">
+                No exact match found. Select an exercise from the library or uncheck Include.
+              </p>
+
+            <% end %>
+
+          </div>
+
+        <% end %>
+
+        <div class="ai-actions">
+
+          <%= submit_tag "Save to My Routines", class: "ai-button" %>
+
+          <%= link_to "Discard Draft", ai_routine_builder_path %>
+
+        </div>
+
+      <% end %>
+
+    </section>
+
+  <% end %>
+
+</div>

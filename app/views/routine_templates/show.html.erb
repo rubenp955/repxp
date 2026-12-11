@@ -1,80 +1,145 @@
-<nav aria-label="breadcrumb">
-  <ul>
-    <li><a href="/routines">Routines</a></li>
-    <li>Routine #<%= @the_routine.id %></li>
-  </ul>
-</nav>
+<h1><%= @routine.name %></h1>
 
-<div class="card">
-  <header>
-    <h1>
-      Routine #<%= @the_routine.id %> details
-    </h1>
-  </header>
+<%= link_to "Back to Routines", routines_path %>
 
-  <dl>
-    <dt>
-      User
-    </dt>
-    <dd>
-      <%= @the_routine.user_id %>
-    </dd>
+<% if notice.present? %>
+  <p><%= notice %></p>
+<% end %>
 
-    <dt>
-      Name
-    </dt>
-    <dd>
-      <%= @the_routine.name %>
-    </dd>
+<% if alert.present? %>
+  <p><%= alert %></p>
+<% end %>
 
-    <dt>
-      Created at
-    </dt>
-    <dd>
-      <%= time_ago_in_words(@the_routine.created_at) %> ago
-    </dd>
+<% if @routine_exercises.any? %>
+  <%= button_to "Start Workout",
+                routine_workouts_path(@routine),
+                method: :post %>
+<% end %>
 
-    <dt>
-      Updated at
-    </dt>
-    <dd>
-      <%= time_ago_in_words(@the_routine.updated_at) %> ago
-    </dd>
-  </dl>
+<hr>
 
-  <p>
-    <a href="/delete_routine/<%= @the_routine.id %>" class="btn btn-outline">
-      Delete routine
-    </a>
-  </p>
-</div>
+<details>
+  <summary>Edit Routine Name</summary>
 
-<div class="card">
-  <header>
-    <h2>
-      Edit routine
-    </h2>
-  </header>
+  <%= simple_form_for @routine,
+                      url: routine_path(@routine),
+                      method: :patch do |f| %>
 
-  <form action="/modify_routine/<%= @the_routine.id %>" method="post">
-    <div>
-      <label for="user_id_field">
-        User
-      </label>
+    <%= f.error_notification %>
 
-      <input type="number" id="user_id_field" name="user_id_param" value="<%= @the_routine.user_id %>">
-    </div>
+    <%= f.input :name, label: "Routine name" %>
 
-    <div>
-      <label for="name_field">
-        Name
-      </label>
+    <%= f.button :submit, "Save Name" %>
 
-      <input type="text" id="name_field" name="name_param" value="<%= @the_routine.name %>">
-    </div>
+  <% end %>
+</details>
 
-    <button type="submit">
-      Update routine
-    </button>
-  </form>
-</div>
+<hr>
+
+<h2>Exercises</h2>
+
+<% if @routine_exercises.any? %>
+
+  <% @routine_exercises.each do |routine_exercise| %>
+
+    <h3>
+      <%= routine_exercise.position %>.
+      <%= routine_exercise.exercise.name %>
+    </h3>
+
+    <p>
+      <%= routine_exercise.exercise.muscle_group %> |
+      <%= routine_exercise.exercise.equipment %>
+    </p>
+
+    <p>
+      <strong>Target:</strong>
+      <%= routine_exercise.target_sets %> sets ×
+      <%= routine_exercise.target_rep_min %>–<%= routine_exercise.target_rep_max %> reps
+    </p>
+
+    <details>
+      <summary>Edit Exercise Targets</summary>
+
+      <%= simple_form_for routine_exercise,
+                          url: routine_routine_exercise_path(
+                            @routine,
+                            routine_exercise
+                          ),
+                          method: :patch,
+                          namespace: "edit_#{routine_exercise.id}" do |f| %>
+
+        <%= f.input :target_sets, label: "Target sets" %>
+
+        <%= f.input :target_rep_min, label: "Minimum reps" %>
+
+        <%= f.input :target_rep_max, label: "Maximum reps" %>
+
+        <%= f.button :submit, "Save Changes" %>
+
+      <% end %>
+
+    </details>
+
+    <%= button_to "Remove Exercise",
+                  routine_routine_exercise_path(
+                    @routine,
+                    routine_exercise
+                  ),
+                  method: :delete,
+                  form: {
+                    data: {
+                      turbo_confirm: "Remove this exercise from your routine?"
+                    }
+                  } %>
+
+    <hr>
+
+  <% end %>
+
+<% else %>
+
+  <p>No exercises added yet. Add your first exercise below.</p>
+
+<% end %>
+
+<h2>Add an Exercise</h2>
+
+<%= simple_form_for @routine_exercise,
+                    url: add_exercise_routine_path(@routine),
+                    method: :post do |f| %>
+
+  <%= f.error_notification %>
+
+  <%= f.input :exercise_id,
+              collection: @exercises,
+              label_method: :name,
+              value_method: :id,
+              label: "Select exercise",
+              prompt: "Choose an exercise",
+              required: true %>
+
+  <%= f.input :target_sets, label: "Target sets" %>
+
+  <%= f.input :target_rep_min, label: "Minimum reps" %>
+
+  <%= f.input :target_rep_max, label: "Maximum reps" %>
+
+  <%= f.button :submit, "Add Exercise" %>
+
+<% end %>
+
+<hr>
+
+<h2>Manage Routine</h2>
+
+<p>Deleting this routine will not delete your previous workout sessions.</p>
+
+<%= button_to "Delete Routine",
+              routine_path(@routine),
+              method: :delete,
+              form: {
+                data: {
+                  turbo_confirm: "Delete this routine? Your workout history will be preserved."
+                }
+              } %>

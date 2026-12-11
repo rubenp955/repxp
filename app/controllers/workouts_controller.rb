@@ -1,62 +1,220 @@
 class WorkoutsController < ApplicationController
+  before_action :authenticate_user!
+
   def index
-    matching_workouts = Workout.all
+    @active_workouts = current_user.workouts
+                                   .where(completed_at: nil)
+                                   .includes(:routine, workout_exercises: :exercise_sets)
+                                   .order(started_at: :desc)
 
-    @list_of_workouts = matching_workouts.order({ :created_at => :desc })
+    @completed_workouts = current_user.workouts
+                                      .where.not(completed_at: nil)
+                                      .includes(:routine, workout_exercises: :exercise_sets)
+                                      .order(completed_at: :desc)
 
-    render({ :template => "workout_templates/index" })
-  end
+    @workouts = @completed_workouts
 
-  def show
-    the_id = params.fetch("path_id")
+    @weight_unit = current_user.weight_unit == "kg" ? "kg" : "lbs"
+    @weight_multiplier = @weight_unit == "kg" ? 0.45359237 : 1.0
 
-    matching_workouts = Workout.where({ :id => the_id })
-
-    @the_workout = matching_workouts.at(0)
-
-    render({ :template => "workout_templates/show" })
+    render "workout_templates/index"
   end
 
   def create
-    the_workout = Workout.new
-    the_workout.user_id = params.fetch("user_id_param")
-    the_workout.routine_id = params.fetch("routine_id_param")
-    the_workout.started_at = params.fetch("started_at_param")
-    the_workout.completed_at = params.fetch("completed_at_param")
-    the_workout.session_note = params.fetch("session_note_param")
+    routine = current_user.routines.find(params[:routine_id])
 
-    if the_workout.valid?
-      the_workout.save
-      redirect_to("/workouts", { :notice => "Workout created successfully." })
-    else
-      redirect_to("/workouts", { :alert => the_workout.errors.full_messages.to_sentence })
+    if routine.routine_exercises.empty?
+      redirect_to routine_path(routine),
+                  alert: "Add at least one exercise before starting a workout."
+      return
     end
+
+    workout = nil
+
+    ActiveRecord::Base.transaction do
+      workout = current_user.workouts.create!(
+        routine: routine,
+        started_at: Time.current
+      )
+
+      routine.routine_exercises.order(:position).each do |routine_exercise|
+        workout_exercise = workout.workout_exercises.create!(
+          exercise: routine_exercise.exercise,
+          position: routine_exercise.position
+        )
+
+        routine_exercise.target_sets.to_i.times do |index|
+          workout_exercise.exercise_sets.create!(
+            set_number: index + 1,
+            completed: false
+          )
+        end
+      end
+    end
+
+    redirect_to workout_path(workout),
+                notice: "Workout started. Let's get to work!",
+                status: :see_other
+
+  rescue ActiveRecord::RecordInvalid => error
+    redirect_to routine_path(routine),
+                alert: error.record.errors.full_messages.to_sentence,
+                status: :see_other
   end
 
-  def update
-    the_id = params.fetch("path_id")
-    the_workout = Workout.where({ :id => the_id }).at(0)
+  def show
+    @workout = current_user.workouts.find(params[:id])
 
-    the_workout.user_id = params.fetch("user_id_param")
-    the_workout.routine_id = params.fetch("routine_id_param")
-    the_workout.started_at = params.fetch("started_at_param")
-    the_workout.completed_at = params.fetch("completed_at_param")
-    the_workout.session_note = params.fetch("session_note_param")
+    @workout_exercises = @workout.workout_exercises
+                                 .includes(:exercise, :exercise_sets)
+                                 .order(:position)
 
-    if the_workout.valid?
-      the_workout.save
-      redirect_to("/workouts/#{the_workout.id}", { :notice => "Workout updated successfully." } )
-    else
-      redirect_to("/workouts/#{the_workout.id}", { :alert => the_workout.errors.full_messages.to_sentence })
+    @weight_unit = current_user.weight_unit == "kg" ? "kg" : "lbs"
+    @weight_multiplier = @weight_unit == "kg" ? 0.45359237 : 1.0
+
+    all_sets = @workout_exercises.flat_map do |workout_exercise|
+      workout_exercise.exercise_sets.to_a
     end
+
+    completed_sets = all_sets.select(&:completed?)
+
+    @planned_sets_count = all_sets.count
+    @completed_sets_count = completed_sets.count
+
+    @total_reps = completed_sets.sum do |exercise_set|
+      exercise_set.reps.to_i
+    end
+
+    @total_volume = completed_sets.sum do |exercise_set|
+      exercise_set.weight.to_f * exercise_set.reps.to_i
+    end
+
+    @previous_sets = {}
+
+    @workout_exercises.each do |workout_exercise|
+      previous_workout_exercise = WorkoutExercise
+        .joins(:workout)
+        .where(exercise_id: workout_exercise.exercise_id)
+        .where(workouts: { user_id: current_user.id })
+        .where.not(workouts: { completed_at: nil })
+        .where("workouts.completed_at < ?", @workout.started_at)
+        .order("workouts.completed_at DESC")
+        .first
+
+      if previous_workout_exercise.present?
+        @previous_sets[workout_exercise.exercise_id] =
+          previous_workout_exercise.exercise_sets
+                                   .where(completed: true)
+                                   .index_by(&:set_number)
+      end
+    end
+
+    @new_records = {}
+
+    if @workout.completed_at.present?
+      @workout_exercises.each do |workout_exercise|
+        current_best = workout_exercise.exercise_sets
+                                       .where(completed: true)
+                                       .maximum(:weight)
+
+        previous_best = ExerciseSet
+          .joins(workout_exercise: :workout)
+          .where(completed: true)
+          .where(
+            workout_exercises: {
+              exercise_id: workout_exercise.exercise_id
+            }
+          )
+          .where(workouts: { user_id: current_user.id })
+          .where.not(workouts: { completed_at: nil })
+          .where("workouts.completed_at < ?", @workout.started_at)
+          .maximum(:weight)
+
+        if current_best.present? &&
+           (previous_best.nil? || current_best > previous_best)
+
+          @new_records[workout_exercise.exercise.name] = current_best
+        end
+      end
+    end
+
+    render "workout_templates/show"
   end
 
-  def destroy
-    the_id = params.fetch("path_id")
-    the_workout = Workout.where({ :id => the_id }).at(0)
+  def finish
+    workout = current_user.workouts.find(params[:id])
 
-    the_workout.destroy
+    result = workout.with_lock do
+      if workout.completed_at.present?
+        :already_completed
 
-    redirect_to("/workouts", { :notice => "Workout deleted successfully." } )
+      elsif !ExerciseSet
+        .joins(:workout_exercise)
+        .where(workout_exercises: { workout_id: workout.id })
+        .where(completed: true)
+        .exists?
+
+        :no_completed_sets
+
+      else
+        workout.update!(
+          completed_at: Time.current,
+          session_note: params.dig(:workout, :session_note)
+        )
+
+        :completed
+      end
+    end
+
+    case result
+
+    when :already_completed
+      redirect_to workout_path(workout),
+                  alert: "This workout has already been completed.",
+                  status: :see_other
+
+    when :no_completed_sets
+      redirect_to workout_path(workout),
+                  alert: "Complete at least one set before finishing your workout.",
+                  status: :see_other
+
+    when :completed
+      redirect_to workout_path(workout),
+                  notice: "Workout complete! You earned 100 XP.",
+                  status: :see_other
+    end
+
+  rescue ActiveRecord::RecordInvalid => error
+    redirect_to workout_path(workout),
+                alert: error.record.errors.full_messages.to_sentence,
+                status: :see_other
+  end
+
+  def cancel
+    workout = current_user.workouts.find(params[:id])
+
+    cancelled = workout.with_lock do
+      if workout.completed_at.present?
+        false
+      else
+        workout.destroy!
+        true
+      end
+    end
+
+    if cancelled
+      redirect_to routines_path,
+                  notice: "Workout canceled. Your training history is unchanged.",
+                  status: :see_other
+    else
+      redirect_to workout_path(workout),
+                  alert: "A completed workout cannot be canceled.",
+                  status: :see_other
+    end
+
+  rescue ActiveRecord::RecordNotDestroyed
+    redirect_to workout_path(workout),
+                alert: "The workout could not be canceled.",
+                status: :see_other
   end
 end

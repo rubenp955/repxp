@@ -1,56 +1,116 @@
 class RoutinesController < ApplicationController
+  before_action :authenticate_user!
+
   def index
-    matching_routines = Routine.all
+    @routines = current_user.routines.includes(:routine_exercises).order(:name)
+    @routine = Routine.new
 
-    @list_of_routines = matching_routines.order({ :created_at => :desc })
-
-    render({ :template => "routine_templates/index" })
+    render template: "routine_templates/index"
   end
 
   def show
-    the_id = params.fetch("path_id")
+    @routine = current_user.routines.find(params[:id])
 
-    matching_routines = Routine.where({ :id => the_id })
+    prepare_show
 
-    @the_routine = matching_routines.at(0)
-
-    render({ :template => "routine_templates/show" })
+    render template: "routine_templates/show"
   end
 
   def create
-    the_routine = Routine.new
-    the_routine.user_id = params.fetch("user_id_param")
-    the_routine.name = params.fetch("name_param")
+    @routine = current_user.routines.build(routine_params)
 
-    if the_routine.valid?
-      the_routine.save
-      redirect_to("/routines", { :notice => "Routine created successfully." })
+    if @routine.save
+      redirect_to routine_path(@routine),
+                  notice: "Routine created successfully!"
     else
-      redirect_to("/routines", { :alert => the_routine.errors.full_messages.to_sentence })
+      @routines = current_user.routines.includes(:routine_exercises).order(:name)
+
+      render template: "routine_templates/index",
+             status: :unprocessable_entity
     end
   end
 
   def update
-    the_id = params.fetch("path_id")
-    the_routine = Routine.where({ :id => the_id }).at(0)
+    @routine = current_user.routines.find(params[:id])
 
-    the_routine.user_id = params.fetch("user_id_param")
-    the_routine.name = params.fetch("name_param")
-
-    if the_routine.valid?
-      the_routine.save
-      redirect_to("/routines/#{the_routine.id}", { :notice => "Routine updated successfully." } )
+    if @routine.update(routine_params)
+      redirect_to routine_path(@routine),
+                  notice: "Routine updated!",
+                  status: :see_other
     else
-      redirect_to("/routines/#{the_routine.id}", { :alert => the_routine.errors.full_messages.to_sentence })
+      prepare_show
+
+      render template: "routine_templates/show",
+             status: :unprocessable_entity
     end
   end
 
   def destroy
-    the_id = params.fetch("path_id")
-    the_routine = Routine.where({ :id => the_id }).at(0)
+    @routine = current_user.routines.find(params[:id])
 
-    the_routine.destroy
+    if @routine.destroy
+      redirect_to routines_path,
+                  notice: "Routine deleted. Your workout history has been preserved.",
+                  status: :see_other
+    else
+      redirect_to routine_path(@routine),
+                  alert: @routine.errors.full_messages.to_sentence,
+                  status: :see_other
+    end
+  end
 
-    redirect_to("/routines", { :notice => "Routine deleted successfully." } )
+  def add_exercise
+    @routine = current_user.routines.find(params[:id])
+
+    saved = @routine.with_lock do
+      @routine_exercise = @routine.routine_exercises.build(
+        routine_exercise_params
+      )
+
+      @routine_exercise.position =
+        @routine.routine_exercises.maximum(:position).to_i + 1
+
+      @routine_exercise.save
+    end
+
+    if saved
+      redirect_to routine_path(@routine),
+                  notice: "Exercise added successfully!",
+                  status: :see_other
+    else
+      prepare_show
+
+      render template: "routine_templates/show",
+             status: :unprocessable_entity
+    end
+  end
+
+  private
+
+  def prepare_show
+    @routine_exercises = @routine.routine_exercises
+      .includes(:exercise)
+      .order(:position)
+
+    @exercises = Exercise.order(:name)
+
+    @routine_exercise ||= RoutineExercise.new(
+      target_sets: 3,
+      target_rep_min: 8,
+      target_rep_max: 12
+    )
+  end
+
+  def routine_params
+    params.require(:routine).permit(:name)
+  end
+
+  def routine_exercise_params
+    params.require(:routine_exercise).permit(
+      :exercise_id,
+      :target_sets,
+      :target_rep_min,
+      :target_rep_max
+    )
   end
 end

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_11_035021) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_11_064832) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -48,6 +48,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_035021) do
     t.string "name"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "preset_program_key"
+    t.integer "preset_session_index"
+    t.index ["user_id", "preset_program_key", "preset_session_index"], name: "index_routines_on_user_and_preset_session", unique: true
   end
 
   create_table "solid_cable_messages", force: :cascade do |t|
