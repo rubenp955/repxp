@@ -1,11 +1,13 @@
 Rails.application.routes.draw do
   devise_for :users
 
-  # Dashboard
   root "dashboard#index"
 
   # Progress tracking
   get "/progress", to: "progress#index", as: :progress
+
+  # Personal strength goals
+  resources :strength_goals, only: [:create, :destroy]
 
   # Personal routines
   resources :routines, only: [:index, :show, :create, :update, :destroy] do
@@ -15,7 +17,7 @@ Rails.application.routes.draw do
     resources :workouts, only: [:create]
   end
 
-  # AI Routine Builder
+  # AI routine builder
   get "/routine-builder",
       to: "routine_builders#new",
       as: :ai_routine_builder
@@ -28,7 +30,7 @@ Rails.application.routes.draw do
        to: "routine_builders#create",
        as: :ai_routine_save
 
-  # Preset Routine Library
+  # Preset training programs
   get "/preset-routines",
       to: "preset_routines#index",
       as: :preset_routines
@@ -37,12 +39,17 @@ Rails.application.routes.draw do
        to: "preset_routines#create",
        as: :copy_preset_routine
 
-  # Workout sessions
-  resources :workouts, only: [:index, :show] do
+  # Workout tracking and history
+  resources :workouts, only: [:index, :show, :destroy] do
     post :finish, on: :member
     delete :cancel, on: :member
 
     resources :exercise_sets, only: [:update]
+  end
+
+  # Historical workout imports
+  resources :workout_imports, only: [:new, :create, :show] do
+    post :confirm, on: :member
   end
 
   # Application health check

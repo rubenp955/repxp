@@ -1,0 +1,127 @@
+<div class="import-page">
+
+  <p class="import-eyebrow">YOUR TRAINING JOURNEY</p>
+
+  <h1>Import Workout History</h1>
+
+  <p class="import-description">
+    Bring your training history with you.
+    Every rep still counts.
+  </p>
+
+  <%= link_to "← Back to Workout History", workouts_path %>
+
+  <div class="import-panel">
+
+    <h2>Transfer from Strong</h2>
+
+    <p>
+      Import your historical workouts, personal records,
+      exercise sets and notes from a Strong CSV export.
+    </p>
+
+    <%= form_with url: workout_imports_path,
+                  method: :post,
+                  multipart: true,
+                  data: { turbo: false } do |f| %>
+
+      <div class="import-upload-zone">
+
+        <div class="import-upload-icon">↑</div>
+
+        <h3>Upload your workout history</h3>
+
+        <p>Strong CSV export · Maximum 10 MB</p>
+
+        <%= f.file_field :csv_file,
+                         accept: ".csv,text/csv",
+                         required: true %>
+
+      </div>
+
+      <div class="import-settings">
+
+        <div class="import-field">
+
+          <%= f.label :source_weight_unit,
+                      "Original weight unit" %>
+
+          <%= f.select :source_weight_unit,
+                       [
+                         ["Pounds (lbs)", "lbs"],
+                         ["Kilograms (kg)", "kg"]
+                       ],
+                       {},
+                       required: true %>
+
+        </div>
+
+        <div class="import-field">
+
+          <%= f.label :source_timezone,
+                      "Original workout timezone" %>
+
+          <%= f.time_zone_select :source_timezone,
+                                 ActiveSupport::TimeZone.us_zones,
+                                 {
+                                   default: "Central Time (US & Canada)"
+                                 },
+                                 required: true %>
+
+        </div>
+
+      </div>
+
+      <p class="import-help">
+        Strong exports don't include timezone offsets.
+        Choose the timezone that best represents your
+        recorded sessions. Original timestamps are preserved.
+      </p>
+
+      </label>
+
+      <%= f.submit "Analyze Workout History →",
+                   class: "import-submit-button" %>
+
+    <% end %>
+
+  </div>
+
+  <div class="import-benefits-grid">
+
+    <div class="import-benefit">
+
+      <h3>01 · Restore your history</h3>
+
+      <p>
+        Preserve years of workouts, sets, reps and
+        training achievements.
+      </p>
+
+    </div>
+
+    <div class="import-benefit">
+
+      <h3>02 · Recover your routines</h3>
+
+      <p>
+        RepXP identifies recurring routines from
+        your most recent training cycle.
+      </p>
+
+    </div>
+
+    <div class="import-benefit">
+
+      <h3>03 · Keep progressing</h3>
+
+      <p>
+        Start your next workout with your previous
+        session's performance available.
+      </p>
+
+    </div>
+
+  </div>
+
+</div>

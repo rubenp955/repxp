@@ -1,0 +1,133 @@
+<% if chart.present? %>
+
+  <div class="progress-chart">
+
+    <svg viewBox="0 0 <%= chart[:width] %> <%= chart[:height] %>"
+         role="img"
+         aria-label="<%= title %>"
+         class="progress-chart-svg">
+
+      <% chart[:y_ticks].each do |tick| %>
+
+        <line x1="<%= chart[:left] %>"
+              x2="<%= chart[:right] %>"
+              y1="<%= tick[:y] %>"
+              y2="<%= tick[:y] %>"
+              class="progress-grid-line" />
+
+        <text x="<%= chart[:left] - 12 %>"
+              y="<%= tick[:y] + 4 %>"
+              text-anchor="end"
+              class="progress-axis-label">
+
+          <%= number_with_delimiter(
+                tick[:label],
+                delimiter: ","
+              ) %>
+
+        </text>
+
+      <% end %>
+
+      <% chart[:x_ticks].each do |tick| %>
+
+        <text x="<%= tick[:x] %>"
+              y="<%= chart[:baseline] + 25 %>"
+              text-anchor="middle"
+              class="progress-axis-label">
+
+          <%= tick[:label] %>
+
+        </text>
+
+      <% end %>
+
+      <% if chart[:target_y].present? %>
+
+        <line x1="<%= chart[:left] %>"
+              x2="<%= chart[:right] %>"
+              y1="<%= chart[:target_y] %>"
+              y2="<%= chart[:target_y] %>"
+              class="progress-target-line" />
+
+        <text x="<%= chart[:right] - 5 %>"
+              y="<%= chart[:target_y] - 8 %>"
+              text-anchor="end"
+              class="progress-target-label">
+
+          TARGET · <%= chart[:target_value] %>
+          <%= @weight_unit %>
+
+        </text>
+
+      <% end %>
+
+      <% if bar_chart %>
+
+        <% bar_width = [
+          chart[:plot_width] / chart[:points].size.to_f * 0.65,
+          35
+        ].min %>
+
+        <% chart[:points].each do |point| %>
+
+          <rect x="<%= point[:x] - bar_width / 2 %>"
+                y="<%= point[:y] %>"
+                width="<%= bar_width %>"
+                height="<%= chart[:baseline] - point[:y] %>"
+                rx="2"
+                class="progress-volume-bar">
+
+            <title>
+              <%= point[:date].strftime("%B %d, %Y") %>:
+              <%= number_with_delimiter(point[:value]) %>
+              <%= @weight_unit %>
+            </title>
+
+          </rect>
+
+        <% end %>
+
+      <% else %>
+
+        <% if chart[:points].size > 1 %>
+
+          <polyline points="<%= chart[:line_points] %>"
+                    class="progress-performance-line"
+                    fill="none" />
+
+        <% end %>
+
+        <% chart[:points].each do |point| %>
+
+          <circle cx="<%= point[:x] %>"
+                  cy="<%= point[:y] %>"
+                  r="<%= chart[:points].size > 80 ? 2 : 4 %>"
+                  class="progress-data-point">
+
+            <title>
+              <%= point[:date].strftime("%B %d, %Y") %>:
+              <%= number_with_delimiter(point[:value]) %>
+              <%= @weight_unit %>
+            </title>
+
+          </circle>
+
+        <% end %>
+
+      <% end %>
+
+    </svg>
+
+  </div>
+
+<% else %>
+
+  <div class="progress-empty">
+
+    No recorded performance for this period.
+    Try selecting a different timeframe.
+
+  </div>
+
+<% end %>

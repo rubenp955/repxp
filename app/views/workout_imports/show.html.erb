@@ -1,0 +1,325 @@
+<div class="import-page">
+
+  <p class="import-eyebrow">HISTORY RECOVERY</p>
+
+  <% if @workout_import.completed? %>
+
+    <div class="import-panel">
+
+      <p class="import-eyebrow">✓ IMPORT COMPLETE</p>
+
+      <h1>Welcome to your next chapter.</h1>
+
+      <p>
+        Your workout history has been restored.
+        Every rep still counts.
+      </p>
+
+      <div class="import-stats-grid">
+
+        <div class="import-stat">
+          <span>WORKOUTS IMPORTED</span>
+
+          <strong>
+            <%= number_with_delimiter(
+                  @workout_import.imported_workouts
+                ) %>
+          </strong>
+        </div>
+
+        <div class="import-stat">
+          <span>EXISTING WORKOUTS SKIPPED</span>
+
+          <strong>
+            <%= @workout_import.skipped_workouts %>
+          </strong>
+        </div>
+
+        <div class="import-stat">
+          <span>ROUTINES DISCOVERED</span>
+
+          <strong>
+            <%= @recommendations.size %>
+          </strong>
+        </div>
+
+      </div>
+
+      <p>
+        <%= link_to "View My Workout History →",
+                    workouts_path %>
+      </p>
+
+      <p>
+        <%= link_to "Explore My Progress →",
+                    progress_path %>
+      </p>
+
+    </div>
+
+    <% if @recommendations.any? %>
+
+      <div class="import-panel">
+
+        <h2>We Recognized Your Routines</h2>
+
+        <p>
+          RepXP identified
+          <%= @recommendations.size %>
+          recurring training routines based on
+          your recent workout history.
+        </p>
+
+        <p>
+          Your history is already saved.
+          Routine recommendations are separate
+          and have not been added to your templates.
+        </p>
+
+      </div>
+
+    <% end %>
+
+  <% elsif @workout_import.importing? %>
+
+    <div class="import-panel">
+
+      <h1>Restoring your training history...</h1>
+
+      <p>
+        We're transferring your workouts and matching
+        your exercise history to RepXP.
+      </p>
+
+      <p>
+        You can safely leave this page while the
+        import continues.
+      </p>
+
+      <%= link_to "Check Import Status",
+                  workout_import_path(@workout_import) %>
+
+    </div>
+
+  <% elsif @workout_import.failed? %>
+
+    <div class="import-panel">
+
+      <h1>Import Unsuccessful</h1>
+
+      <p><%= @workout_import.error_message %></p>
+
+      <p><%= link_to "Try Again", new_workout_import_path %></p>
+
+    </div>
+
+  <% else %>
+
+    <h1>Review Your Workout History</h1>
+
+    <p>
+      Your file has been analyzed.
+      Review the results before restoring your history.
+    </p>
+
+    <div class="import-stats-grid">
+
+      <div class="import-stat">
+
+        <span>WORKOUTS FOUND</span>
+
+        <strong>
+          <%= number_with_delimiter(@summary["total_workouts"]) %>
+        </strong>
+
+      </div>
+
+      <div class="import-stat">
+
+        <span>EXERCISE SETS</span>
+
+        <strong>
+          <%= number_with_delimiter(@summary["total_sets"]) %>
+        </strong>
+
+      </div>
+
+      <div class="import-stat">
+
+        <span>UNIQUE EXERCISES</span>
+
+        <strong>
+          <%= @summary["unique_exercises"] %>
+        </strong>
+
+      </div>
+
+      <div class="import-stat">
+
+        <span>ROUTINES DISCOVERED</span>
+
+        <strong>
+          <%= @recommendations.size %>
+        </strong>
+
+      </div>
+
+    </div>
+
+    <div class="import-panel">
+
+      <h2>Exercise Library Matching</h2>
+
+      <p>
+        <%= @summary["matched_exercises"] %> matched ·
+        <%= @summary["proposed_new_exercises"] %> proposed additions ·
+        <%= @summary["unresolved_exercises"] %> unresolved
+      </p>
+
+      <details class="import-details">
+
+        <summary>Review exercise mappings</summary>
+
+        <% @mappings.each do |mapping| %>
+
+          <div class="import-mapping-row">
+
+            <div>
+
+              <small>
+                <%= mapping["source_name"] %>
+              </small>
+
+              <strong>
+                <%= mapping["target_name"] || "Needs review" %>
+              </strong>
+
+            </div>
+
+            <% if mapping["status"] == "matched" %>
+
+              <span class="import-matched">✓ Matched</span>
+
+            <% elsif mapping["status"] == "proposed_new" %>
+
+              <span class="import-proposed">New exercise</span>
+
+            <% else %>
+
+              <span class="import-proposed">Unresolved</span>
+
+            <% end %>
+
+          </div>
+
+        <% end %>
+
+      </details>
+
+    </div>
+
+    <div class="import-panel">
+
+      <h2>What We'll Restore</h2>
+
+      <p>
+        Historical workouts, exercise sets, warmups,
+        timed activities, rest timers and notes.
+      </p>
+
+      <p>
+        <%= number_with_delimiter(@summary["warmup_sets"]) %>
+        warmup sets
+      </p>
+
+      <p>
+        <%= number_with_delimiter(@summary["timed_activities"]) %>
+        timed activities
+      </p>
+
+      <p>
+        <%= number_with_delimiter(@summary["rest_timer_records"]) %>
+        rest timer records
+      </p>
+
+      <% if @summary["long_duration_workouts"].to_i > 0 %>
+
+        <p class="import-proposed">
+          <%= @summary["long_duration_workouts"] %>
+          workouts have unreliable recorded durations.
+          Their original data will be preserved.
+        </p>
+
+      <% end %>
+
+    </div>
+
+    <div class="import-panel">
+
+      <h2>Ready to Restore Your History?</h2>
+
+      <%= form_with url: confirm_workout_import_path(@workout_import),
+                    method: :post,
+                    data: { turbo: false } do |f| %>
+
+        <% if @summary["proposed_new_exercises"].to_i > 0 %>
+
+          <label class="import-checkbox">
+
+            <%= f.check_box :approve_new_exercises,
+                            { required: true },
+                            "1",
+                            "0" %>
+
+            I approve the proposed exercise library additions.
+
+          </label>
+
+        <% end %>
+
+        <% if @pullup_review_required %>
+
+          <h3>Exercise Clarification</h3>
+
+          <p>
+            We detected pull-up warmups with a recorded
+            weight. What does this weight represent?
+          </p>
+
+          <%= f.select :pullup_warmup_type,
+                       [
+                         ["Machine assistance", "assisted"],
+                         ["Additional weight", "weighted"]
+                       ],
+                       { include_blank: "Select weight type" },
+                       required: true %>
+
+        <% end %>
+
+        <% if @summary["unresolved_exercises"].to_i.zero? %>
+
+          <p>
+            <%= f.submit "Restore My Workout History →",
+                         class: "import-submit-button" %>
+          </p>
+
+        <% else %>
+
+          <p class="import-proposed">
+            Unmatched exercises must be resolved
+            before importing.
+          </p>
+
+        <% end %>
+
+      <% end %>
+
+    </div>
+
+  <% end %>
+
+  <p>
+    <%= link_to "← Back to Workout History", workouts_path %>
+  </p>
+
+</div>

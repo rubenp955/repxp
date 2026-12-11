@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_11_080617) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_11_205433) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -22,6 +22,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_080617) do
     t.boolean "completed"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "set_kind", default: "working", null: false
+    t.string "source_set_order"
+    t.decimal "rpe"
+    t.integer "duration_seconds"
+    t.integer "rest_seconds"
+    t.decimal "source_distance"
+    t.text "note"
   end
 
   create_table "exercises", force: :cascade do |t|
@@ -195,6 +202,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_080617) do
     t.index ["key"], name: "index_solid_queue_semaphores_on_key", unique: true
   end
 
+  create_table "strength_goals", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.bigint "exercise_id", null: false
+    t.decimal "target_weight", null: false
+    t.integer "target_reps", null: false
+    t.datetime "archived_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["exercise_id"], name: "index_strength_goals_on_exercise_id"
+    t.index ["user_id", "exercise_id"], name: "index_strength_goals_on_active_user_exercise", unique: true, where: "(archived_at IS NULL)"
+    t.index ["user_id"], name: "index_strength_goals_on_user_id"
+  end
+
   create_table "users", force: :cascade do |t|
     t.string "email", default: "", null: false
     t.string "encrypted_password", default: "", null: false
@@ -218,6 +238,29 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_080617) do
     t.text "note"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "source_exercise_name"
+  end
+
+  create_table "workout_imports", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.string "source", default: "strong", null: false
+    t.string "filename"
+    t.string "status", default: "pending", null: false
+    t.string "source_weight_unit"
+    t.string "source_timezone"
+    t.string "file_checksum"
+    t.integer "total_workouts", default: 0, null: false
+    t.integer "imported_workouts", default: 0, null: false
+    t.integer "skipped_workouts", default: 0, null: false
+    t.text "raw_csv"
+    t.text "error_message"
+    t.jsonb "exercise_mapping", default: {}, null: false
+    t.jsonb "import_summary", default: {}, null: false
+    t.datetime "completed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["user_id", "file_checksum"], name: "index_workout_imports_on_user_id_and_file_checksum"
+    t.index ["user_id"], name: "index_workout_imports_on_user_id"
   end
 
   create_table "workouts", force: :cascade do |t|
@@ -228,6 +271,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_080617) do
     t.text "session_note"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.bigint "workout_import_id"
+    t.string "source"
+    t.string "source_workout_key"
+    t.string "imported_name"
+    t.string "source_duration"
+    t.jsonb "source_data", default: {}, null: false
+    t.index ["user_id", "source", "source_workout_key"], name: "index_workouts_on_import_identity", unique: true, where: "(source_workout_key IS NOT NULL)"
+    t.index ["workout_import_id"], name: "index_workouts_on_workout_import_id"
   end
 
   add_foreign_key "solid_queue_blocked_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
@@ -236,4 +287,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_080617) do
   add_foreign_key "solid_queue_ready_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
   add_foreign_key "solid_queue_recurring_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
   add_foreign_key "solid_queue_scheduled_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
+  add_foreign_key "strength_goals", "exercises"
+  add_foreign_key "strength_goals", "users"
+  add_foreign_key "workout_imports", "users"
+  add_foreign_key "workouts", "workout_imports", on_delete: :nullify
 end

@@ -6,20 +6,37 @@
 
 <hr>
 
+<p>
+  <%= link_to "↑ Import Workout History",
+              new_workout_import_path %>
+</p>
+
+<hr>
+
 <% if @active_workouts.any? %>
 
   <h2>Workouts in Progress</h2>
 
   <% @active_workouts.each do |workout| %>
 
-    <h3><%= workout.routine&.name || "Workout" %></h3>
+    <h3><%= workout.display_name %></h3>
 
     <p>
-      Started:
-      <%= workout.started_at.strftime("%B %d, %Y at %I:%M %p") %>
+      <strong>Started:</strong>
+      <%= workout.started_at.strftime("%B %d, %Y · %I:%M %p") %>
     </p>
 
-    <%= link_to "Resume Workout", workout_path(workout) %>
+    <p>
+      <strong>Sets completed:</strong>
+
+      <%= workout.workout_exercises.sum do |we|
+        we.exercise_sets.to_a.count(&:completed?)
+      end %>
+    </p>
+
+    <p>
+      <%= link_to "Continue Workout →", workout_path(workout) %>
+    </p>
 
     <hr>
 
@@ -29,27 +46,106 @@
 
 <h2>Completed Workouts</h2>
 
+<p>
+  <%= number_with_delimiter(@completed_workouts.size) %>
+  workouts completed
+</p>
+
 <% if @completed_workouts.any? %>
 
   <% @completed_workouts.each do |workout| %>
 
-    <h3><%= workout.routine&.name || "Workout" %></h3>
+    <div class="workout-history-card">
 
-    <p>
-      <%= workout.completed_at.strftime("%A, %B %d, %Y") %>
-    </p>
+      <h3><%= workout.display_name %></h3>
 
-    <p>
-      <strong>Duration:</strong>
-      <%= distance_of_time_in_words(
-        workout.started_at,
-        workout.completed_at
-      ) %>
-    </p>
+      <% if workout.imported? %>
 
-    <p>+100 XP earned</p>
+        <span class="import-source-badge">
+          Imported from <%= workout.source.titleize %>
+        </span>
 
-    <%= link_to "View Workout", workout_path(workout) %>
+      <% end %>
+
+      <p>
+        <strong>Date:</strong>
+
+        <% if workout.imported? && workout.source_data["original_date"].present? %>
+
+          <%= DateTime.parse(workout.source_data["original_date"]).strftime("%B %d, %Y") %>
+
+        <% else %>
+
+          <%= workout.started_at.strftime("%B %d, %Y") %>
+
+        <% end %>
+
+      </p>
+
+      <p>
+        <strong>Duration:</strong>
+
+        <% if workout.imported? && workout.source_data["duration_reliable"] == false %>
+
+          Unavailable
+
+        <% else %>
+
+          <%= distance_of_time_in_words(
+                workout.started_at,
+                workout.completed_at
+              ) %>
+
+        <% end %>
+      </p>
+
+      <% working_sets = workout.workout_exercises.flat_map do |we|
+        we.exercise_sets.to_a.select do |exercise_set|
+          exercise_set.completed? && exercise_set.working?
+        end
+      end %>
+
+      <p>
+        <strong>Exercises:</strong>
+        <%= workout.workout_exercises.size %>
+      </p>
+
+      <p>
+        <strong>Working sets completed:</strong>
+        <%= working_sets.size %>
+      </p>
+
+      <p>
+        <strong>Total repetitions:</strong>
+        <%= number_with_delimiter(working_sets.sum { |set| set.reps.to_i }) %>
+      </p>
+
+      <% if workout.session_note.present? %>
+
+        <p>
+          <strong>Session notes:</strong>
+          <%= workout.session_note %>
+        </p>
+
+      <% end %>
+
+      <div class="workout-history-actions">
+
+        <%= link_to "View Workout →", workout_path(workout) %>
+
+        <%= button_to "Delete Workout",
+                      workout_path(workout),
+                      method: :delete,
+                      class: "delete-workout-button",
+                      form: {
+                        data: {
+                          turbo_confirm: "Permanently delete this workout and all its recorded sets? This cannot be undone."
+                        }
+                      } %>
+
+      </div>
+
+    </div>
 
     <hr>
 
@@ -57,8 +153,13 @@
 
 <% else %>
 
-  <p>No completed workouts yet. Your journey starts with your first session!</p>
+  <h3>Your journey starts here.</h3>
 
-  <%= link_to "Explore My Routines", routines_path %>
+  <p>
+    Complete your first workout or import your existing
+    training history to start tracking your progress.
+  </p>
+
+  <%= link_to "View My Routines", routines_path %>
 
 <% end %>

@@ -56,3 +56,5 @@ end
 
 gem "devise", "~> 5.0"
 gem "simple_form"
+
+gem "csv", "~> 3.3"

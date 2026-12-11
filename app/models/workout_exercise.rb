@@ -2,13 +2,14 @@
 #
 # Table name: workout_exercises
 #
-#  id          :bigint           not null, primary key
-#  note        :text
-#  position    :integer
-#  created_at  :datetime         not null
-#  updated_at  :datetime         not null
-#  exercise_id :integer
-#  workout_id  :integer
+#  id                   :bigint           not null, primary key
+#  note                 :text
+#  position             :integer
+#  source_exercise_name :string
+#  created_at           :datetime         not null
+#  updated_at           :datetime         not null
+#  exercise_id          :integer
+#  workout_id           :integer
 #
 class WorkoutExercise < ApplicationRecord
   # Direct associations

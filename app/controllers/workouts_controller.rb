@@ -3,19 +3,22 @@ class WorkoutsController < ApplicationController
 
   def index
     @active_workouts = current_user.workouts
-                                   .where(completed_at: nil)
-                                   .includes(:routine, workout_exercises: :exercise_sets)
-                                   .order(started_at: :desc)
+      .where(completed_at: nil)
+      .includes(:routine, workout_exercises: :exercise_sets)
+      .order(started_at: :desc)
 
     @completed_workouts = current_user.workouts
-                                      .where.not(completed_at: nil)
-                                      .includes(:routine, workout_exercises: :exercise_sets)
-                                      .order(completed_at: :desc)
+      .where.not(completed_at: nil)
+      .includes(:routine, workout_exercises: :exercise_sets)
+      .order(started_at: :desc)
 
     @workouts = @completed_workouts
 
-    @weight_unit = current_user.weight_unit == "kg" ? "kg" : "lbs"
-    @weight_multiplier = @weight_unit == "kg" ? 0.45359237 : 1.0
+    @weight_unit =
+      current_user.weight_unit == "kg" ? "kg" : "lbs"
+
+    @weight_multiplier =
+      @weight_unit == "kg" ? 0.45359237 : 1.0
 
     render "workout_templates/index"
   end
@@ -25,7 +28,7 @@ class WorkoutsController < ApplicationController
 
     if routine.routine_exercises.empty?
       redirect_to routine_path(routine),
-                  alert: "Add at least one exercise before starting a workout."
+        alert: "Add at least one exercise before starting a workout."
       return
     end
 
@@ -46,6 +49,7 @@ class WorkoutsController < ApplicationController
         routine_exercise.target_sets.to_i.times do |index|
           workout_exercise.exercise_sets.create!(
             set_number: index + 1,
+            set_kind: "working",
             completed: false
           )
         end
@@ -53,24 +57,27 @@ class WorkoutsController < ApplicationController
     end
 
     redirect_to workout_path(workout),
-                notice: "Workout started. Let's get to work!",
-                status: :see_other
+      notice: "Workout started. Let's get to work!",
+      status: :see_other
 
   rescue ActiveRecord::RecordInvalid => error
     redirect_to routine_path(routine),
-                alert: error.record.errors.full_messages.to_sentence,
-                status: :see_other
+      alert: error.record.errors.full_messages.to_sentence,
+      status: :see_other
   end
 
   def show
     @workout = current_user.workouts.find(params[:id])
 
     @workout_exercises = @workout.workout_exercises
-                                 .includes(:exercise, :exercise_sets)
-                                 .order(:position)
+      .includes(:exercise, :exercise_sets)
+      .order(:position)
 
-    @weight_unit = current_user.weight_unit == "kg" ? "kg" : "lbs"
-    @weight_multiplier = @weight_unit == "kg" ? 0.45359237 : 1.0
+    @weight_unit =
+      current_user.weight_unit == "kg" ? "kg" : "lbs"
+
+    @weight_multiplier =
+      @weight_unit == "kg" ? 0.45359237 : 1.0
 
     all_sets = @workout_exercises.flat_map do |workout_exercise|
       workout_exercise.exercise_sets.to_a
@@ -78,34 +85,51 @@ class WorkoutsController < ApplicationController
 
     completed_sets = all_sets.select(&:completed?)
 
+    working_sets = completed_sets.select(&:working?)
+
     @planned_sets_count = all_sets.count
     @completed_sets_count = completed_sets.count
 
-    @total_reps = completed_sets.sum do |exercise_set|
+    @total_reps = working_sets.sum do |exercise_set|
       exercise_set.reps.to_i
     end
 
-    @total_volume = completed_sets.sum do |exercise_set|
-      exercise_set.weight.to_f * exercise_set.reps.to_i
+    @total_volume = @workout_exercises.sum do |workout_exercise|
+      if assisted_exercise?(workout_exercise.exercise)
+        0
+      else
+        workout_exercise.exercise_sets.sum(&:training_volume)
+      end
     end
 
     @previous_sets = {}
+
+    previous_working_movement_ids = ExerciseSet
+      .working_sets
+      .where(completed: true)
+      .select(:workout_exercise_id)
 
     @workout_exercises.each do |workout_exercise|
       previous_workout_exercise = WorkoutExercise
         .joins(:workout)
         .where(exercise_id: workout_exercise.exercise_id)
+        .where(id: previous_working_movement_ids)
         .where(workouts: { user_id: current_user.id })
         .where.not(workouts: { completed_at: nil })
-        .where("workouts.completed_at < ?", @workout.started_at)
-        .order("workouts.completed_at DESC")
+        .where("workouts.started_at < ?", @workout.started_at)
+        .order("workouts.started_at DESC, workout_exercises.position DESC")
         .first
 
       if previous_workout_exercise.present?
+        previous_sets = previous_workout_exercise.exercise_sets
+          .working_sets
+          .where(completed: true)
+          .order(:set_number)
+
         @previous_sets[workout_exercise.exercise_id] =
-          previous_workout_exercise.exercise_sets
-                                   .where(completed: true)
-                                   .index_by(&:set_number)
+          previous_sets.each_with_index.to_h do |exercise_set, index|
+            [index + 1, exercise_set]
+          end
       end
     end
 
@@ -113,11 +137,16 @@ class WorkoutsController < ApplicationController
 
     if @workout.completed_at.present?
       @workout_exercises.each do |workout_exercise|
+        next if assisted_exercise?(workout_exercise.exercise)
+
         current_best = workout_exercise.exercise_sets
-                                       .where(completed: true)
-                                       .maximum(:weight)
+          .working_sets
+          .where(completed: true)
+          .where("weight > 0")
+          .maximum(:weight)
 
         previous_best = ExerciseSet
+          .working_sets
           .joins(workout_exercise: :workout)
           .where(completed: true)
           .where(
@@ -127,13 +156,18 @@ class WorkoutsController < ApplicationController
           )
           .where(workouts: { user_id: current_user.id })
           .where.not(workouts: { completed_at: nil })
-          .where("workouts.completed_at < ?", @workout.started_at)
+          .where("workouts.started_at < ?", @workout.started_at)
           .maximum(:weight)
 
         if current_best.present? &&
            (previous_best.nil? || current_best > previous_best)
 
-          @new_records[workout_exercise.exercise.name] = current_best
+          exercise_name = workout_exercise.exercise.name
+
+          @new_records[exercise_name] = [
+            @new_records[exercise_name].to_f,
+            current_best
+          ].max
         end
       end
     end
@@ -170,24 +204,24 @@ class WorkoutsController < ApplicationController
 
     when :already_completed
       redirect_to workout_path(workout),
-                  alert: "This workout has already been completed.",
-                  status: :see_other
+        alert: "This workout has already been completed.",
+        status: :see_other
 
     when :no_completed_sets
       redirect_to workout_path(workout),
-                  alert: "Complete at least one set before finishing your workout.",
-                  status: :see_other
+        alert: "Complete at least one set before finishing your workout.",
+        status: :see_other
 
     when :completed
       redirect_to workout_path(workout),
-                  notice: "Workout complete! You earned 100 XP.",
-                  status: :see_other
+        notice: "Workout complete! You earned 100 XP.",
+        status: :see_other
     end
 
   rescue ActiveRecord::RecordInvalid => error
     redirect_to workout_path(workout),
-                alert: error.record.errors.full_messages.to_sentence,
-                status: :see_other
+      alert: error.record.errors.full_messages.to_sentence,
+      status: :see_other
   end
 
   def cancel
@@ -204,17 +238,51 @@ class WorkoutsController < ApplicationController
 
     if cancelled
       redirect_to routines_path,
-                  notice: "Workout canceled. Your training history is unchanged.",
-                  status: :see_other
+        notice: "Workout canceled. Your training history is unchanged.",
+        status: :see_other
     else
       redirect_to workout_path(workout),
-                  alert: "A completed workout cannot be canceled.",
-                  status: :see_other
+        alert: "A completed workout cannot be canceled.",
+        status: :see_other
     end
 
   rescue ActiveRecord::RecordNotDestroyed
     redirect_to workout_path(workout),
-                alert: "The workout could not be canceled.",
-                status: :see_other
+      alert: "The workout could not be canceled.",
+      status: :see_other
+  end
+
+  def destroy
+    workout = current_user.workouts.find(params[:id])
+
+    deleted = workout.with_lock do
+      if workout.completed_at.nil?
+        false
+      else
+        workout.destroy!
+        true
+      end
+    end
+
+    if deleted
+      redirect_to workouts_path,
+        notice: "Workout deleted. Your training statistics have been updated.",
+        status: :see_other
+    else
+      redirect_to workouts_path,
+        alert: "Use Cancel Workout for an active session.",
+        status: :see_other
+    end
+
+  rescue ActiveRecord::RecordNotDestroyed
+    redirect_to workouts_path,
+      alert: "The workout could not be deleted.",
+      status: :see_other
+  end
+
+  private
+
+  def assisted_exercise?(exercise)
+    exercise.name.to_s.downcase.include?("assisted")
   end
 end

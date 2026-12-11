@@ -1,115 +1,465 @@
-<h1>Your Progress</h1>
+<div class="progress-page">
 
-<p>Strength isn't built in a day. Every session is part of your journey.</p>
-
-<%= link_to "Back to Dashboard", root_path %>
-
-<hr>
-
-<h2>Strength Progression</h2>
-
-<% if @selected_exercise.present? %>
-
-  <%= form_tag progress_path, method: :get do %>
-
-    <%= label_tag :exercise_id, "Select an exercise" %>
-
-    <%= select_tag :exercise_id,
-                   options_from_collection_for_select(
-                     @exercises,
-                     :id,
-                     :name,
-                     @selected_exercise.id
-                   ) %>
-
-    <%= submit_tag "View Progress" %>
-
-  <% end %>
-
-  <h3><%= @selected_exercise.name %></h3>
+  <h1>Your Progress</h1>
 
   <p>
-    <strong>Personal best:</strong>
-    <%= @personal_best %> <%= @weight_unit %>
+    Strength isn't built in a day.
+    Every session is part of your journey.
   </p>
 
-  <% if @exercise_points.size > 1 %>
+  <%= link_to "← Back to Dashboard", root_path %>
 
-    <p>
-      <strong>Change since first recorded workout:</strong>
+  <hr>
 
-      <%= "+" if @weight_change.positive? %><%= @weight_change %>
-      <%= @weight_unit %>
-    </p>
+  <% if @exercises.any? %>
+
+    <section class="progress-panel">
+
+      <p class="progress-eyebrow">YOUR STRENGTH JOURNEY</p>
+
+      <h2>Strength Progression</h2>
+
+      <%= form_with url: progress_path,
+                    method: :get,
+                    data: { turbo: false } do |f| %>
+
+        <div class="progress-filter-row">
+
+          <div class="progress-filter-field">
+
+            <%= f.label :exercise_id, "Exercise" %>
+
+            <%= f.collection_select :exercise_id,
+                                    @exercises,
+                                    :id,
+                                    :name,
+                                    selected: @selected_exercise.id %>
+
+          </div>
+
+          <div class="progress-filter-field">
+
+            <%= f.label :metric, "Performance metric" %>
+
+            <%= f.select :metric,
+                         @metrics.map { |key, label| [label, key] },
+                         selected: @metric %>
+
+          </div>
+
+          <%= f.hidden_field :range, value: @range %>
+
+          <%= f.submit "View Progress" %>
+
+        </div>
+
+      <% end %>
+
+      <div class="progress-chart-header">
+
+        <div>
+
+          <p class="progress-eyebrow">
+            <%= @selected_exercise.name %>
+          </p>
+
+          <div class="progress-current-value">
+
+            <% if @latest_value.present? %>
+
+              <%= number_with_delimiter(@latest_value) %>
+              <small><%= @weight_unit %></small>
+
+            <% else %>
+
+              —
+
+            <% end %>
+
+          </div>
+
+          <p class="progress-metric-label">
+            <%= @metric_label %>
+          </p>
+
+          <% if @period_change.present? %>
+
+            <p class="<%= @period_change >= 0 ? 'progress-positive' : 'progress-negative' %>">
+
+              <%= "+" if @period_change > 0 %><%= number_with_delimiter(@period_change) %>
+              <%= @weight_unit %> over selected period
+
+            </p>
+
+          <% end %>
+
+        </div>
+
+        <div class="progress-personal-best">
+
+          <small>ALL-TIME WEIGHT PR</small>
+
+          <strong>
+            <%= number_with_delimiter(@personal_best) %>
+            <%= @weight_unit %>
+          </strong>
+
+        </div>
+
+      </div>
+
+      <div class="progress-range-selector">
+
+        <% @ranges.each do |range| %>
+
+          <%= link_to range,
+                      progress_path(
+                        exercise_id: @selected_exercise.id,
+                        metric: @metric,
+                        range: range
+                      ),
+                      class: "progress-range-button #{'active' if @range == range}" %>
+
+        <% end %>
+
+      </div>
+
+      <%= render "timeline_chart",
+                 chart: @strength_chart,
+                 title: @metric_label,
+                 bar_chart: false %>
+
+      <div class="progress-chart-footer">
+
+        <span><%= @period_sessions %> recorded sessions</span>
+
+        <span>
+          <%= @range == "ALL" ? "All available history" : @range %>
+        </span>
+
+      </div>
+
+      <% if @metric == "estimated_max" %>
+
+        <p class="progress-help">
+          Estimated one-rep max uses the Epley formula
+          for working sets of 1–10 reps.
+          It is not an actual tested maximum.
+        </p>
+
+      <% elsif @metric == "goal_weight" %>
+
+        <p class="progress-help">
+          Heaviest weight performed for at least
+          <%= @goal.target_reps %> repetitions per session.
+        </p>
+
+      <% end %>
+
+    </section>
+
+    <section class="progress-panel">
+
+      <p class="progress-eyebrow">YOUR NEXT MILESTONE</p>
+
+      <% if @goal %>
+
+        <div class="goal-heading">
+
+          <div>
+
+            <h2>
+              Road to
+              <%= @goal_target_weight %>
+              <%= @weight_unit %>
+              ×
+              <%= @goal.target_reps %>
+            </h2>
+
+            <p class="progress-help">
+              <%= @selected_exercise.name %>
+            </p>
+
+          </div>
+
+          <span class="goal-status">
+
+            <%= @goal_met ? "✓ Goal reached" : "In progress" %>
+
+          </span>
+
+        </div>
+
+        <div class="goal-stats-grid">
+
+          <div class="goal-stat-card">
+
+            <small>BEST AT TARGET REPS</small>
+
+            <strong>
+
+              <%= @best_comparable ?
+                    @best_comparable[:goal_weight] :
+                    "—" %>
+
+              <%= @weight_unit if @best_comparable %>
+
+            </strong>
+
+          </div>
+
+          <div class="goal-stat-card">
+
+            <small>LATEST COMPARABLE SESSION</small>
+
+            <strong>
+
+              <%= @latest_comparable ?
+                    @latest_comparable[:goal_weight] :
+                    "—" %>
+
+              <%= @weight_unit if @latest_comparable %>
+
+            </strong>
+
+            <% if @latest_comparable %>
+
+              <p class="progress-help">
+                <%= @latest_comparable[:date].strftime("%b %d, %Y") %>
+              </p>
+
+            <% end %>
+
+          </div>
+
+          <div class="goal-stat-card">
+
+            <small>TARGET WEIGHT</small>
+
+            <strong>
+              <%= @goal_target_weight %>
+              <%= @weight_unit %>
+            </strong>
+
+          </div>
+
+        </div>
+
+        <% if @best_comparable %>
+
+          <div class="goal-progress-track">
+
+            <div class="goal-progress-fill"
+                 style="width: <%= @goal_percentage %>%">
+
+            </div>
+
+          </div>
+
+          <div class="goal-progress-caption">
+
+            <span>
+              <%= @goal_met ?
+                    "Target reached in recorded training history." :
+                    "#{@goal_gap} #{@weight_unit} remaining at #{@goal.target_reps}+ reps" %>
+            </span>
+
+            <strong><%= @goal_percentage %>%</strong>
+
+          </div>
+
+        <% else %>
+
+          <p class="progress-help">
+            No comparable sets recorded yet.
+            Log a set at your target repetitions to begin tracking.
+          </p>
+
+        <% end %>
+
+        <p>
+
+          <%= link_to "View Target-Rep Progress →",
+                      progress_path(
+                        exercise_id: @selected_exercise.id,
+                        metric: "goal_weight",
+                        range: @range
+                      ) %>
+
+        </p>
+
+      <% else %>
+
+        <h2>Set a Personal Strength Goal</h2>
+
+        <p>
+          Choose a weight and repetition target.
+          RepXP will measure your progress against
+          comparable historical working sets.
+        </p>
+
+      <% end %>
+
+      <details <%= "open" unless @goal %>>
+
+        <summary>
+
+          <%= @goal ? "Edit Strength Goal" : "Create Strength Goal" %>
+
+        </summary>
+
+        <%= form_with url: strength_goals_path,
+                      method: :post,
+                      data: { turbo: false } do |f| %>
+
+          <%= f.hidden_field :exercise_id,
+                             value: @selected_exercise.id %>
+
+          <div class="goal-form-row">
+
+            <div>
+
+              <%= f.label :target_weight,
+                          "Target weight (#{@weight_unit})" %>
+
+              <%= f.number_field :target_weight,
+                                 value: @goal_target_weight,
+                                 step: 0.1,
+                                 min: 0.1,
+                                 required: true %>
+
+            </div>
+
+            <div>
+
+              <%= f.label :target_reps,
+                          "Target repetitions" %>
+
+              <%= f.number_field :target_reps,
+                                 value: @goal&.target_reps,
+                                 min: 1,
+                                 max: 100,
+                                 required: true %>
+
+            </div>
+
+            <%= f.submit "Save Goal" %>
+
+          </div>
+
+        <% end %>
+
+      </details>
+
+      <% if @goal %>
+
+        <%= button_to "Remove Goal",
+                      strength_goal_path(@goal),
+                      method: :delete,
+                      class: "delete-workout-button",
+                      form: {
+                        data: {
+                          turbo_confirm: "Remove this active goal?"
+                        }
+                      } %>
+
+      <% end %>
+
+    </section>
+
+    <section class="progress-panel">
+
+      <h2>Recent Performance</h2>
+
+      <% if @recent_performance.any? %>
+
+        <div class="progress-table-wrapper">
+
+          <table>
+
+            <thead>
+
+              <tr>
+
+                <th>Date</th>
+                <th>Heaviest Weight</th>
+                <th>Reps at Heaviest</th>
+                <th>Estimated 1RM</th>
+
+              </tr>
+
+            </thead>
+
+            <tbody>
+
+              <% @recent_performance.each do |point| %>
+
+                <tr>
+
+                  <td>
+
+                    <%= link_to point[:date].strftime("%B %d, %Y"),
+                                workout_path(point[:workout_id]) %>
+
+                  </td>
+
+                  <td>
+
+                    <%= point[:weight] %>
+                    <%= @weight_unit %>
+
+                  </td>
+
+                  <td><%= point[:reps] %></td>
+
+                  <td>
+
+                    <% if point[:estimated_max] %>
+
+                      <%= point[:estimated_max] %>
+                      <%= @weight_unit %>
+
+                    <% else %>
+
+                      —
+
+                    <% end %>
+
+                  </td>
+
+                </tr>
+
+              <% end %>
+
+            </tbody>
+
+          </table>
+
+        </div>
+
+      <% else %>
+
+        <p>No workouts recorded in this period.</p>
+
+      <% end %>
+
+    </section>
+
+  <% else %>
+
+    <div class="progress-panel">
+
+      <h2>Your journey starts here.</h2>
+
+      <p>
+        Complete a workout or import your existing training history.
+      </p>
+
+      <%= link_to "Import Workout History",
+                  new_workout_import_path %>
+
+    </div>
 
   <% end %>
 
-  <p>Heaviest logged weight per workout (<%= @weight_unit %>)</p>
-
-  <%= render "progress/line_chart",
-             points: @exercise_points,
-             chart_title: "Strength progression",
-             unit: @weight_unit %>
-
-  <p>Each point represents one completed workout.</p>
-
-  <h3>Recent Performance</h3>
-
-  <table>
-    <thead>
-      <tr>
-        <th>Date</th>
-        <th>Heaviest Weight</th>
-        <th>Training Volume</th>
-      </tr>
-    </thead>
-
-    <tbody>
-      <% @exercise_points.reverse.first(10).each do |point| %>
-
-        <tr>
-
-          <td>
-            <%= link_to point[:date].strftime("%B %d, %Y"),
-                        workout_path(point[:workout_id]) %>
-          </td>
-
-          <td>
-            <%= point[:value] %> <%= @weight_unit %>
-          </td>
-
-          <td>
-            <%= number_with_delimiter(point[:volume]) %>
-            <%= @weight_unit %>
-          </td>
-
-        </tr>
-
-      <% end %>
-    </tbody>
-
-  </table>
-
-<% else %>
-
-  <p>Your strength progression will appear after your first completed workout.</p>
-
-<% end %>
-
-<hr>
-
-<h2>Weekly Training Volume</h2>
-
-<p>Total weight × repetitions across all exercises over the last eight weeks.</p>
-
-<%= render "progress/line_chart",
-           points: @weekly_points,
-           chart_title: "Weekly training volume",
-           unit: @weight_unit %>
-
-<p>Weeks with no logged workouts appear as zero. Rest and recovery are part of the process.</p>
-
-<hr>
-
-<%= link_to "My Routines", routines_path %> |
-<%= link_to "Workout History", workouts_path %>
+</div>
