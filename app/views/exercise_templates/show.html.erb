@@ -1,0 +1,95 @@
+<nav aria-label="breadcrumb">
+  <ul>
+    <li><a href="/exercises">Exercises</a></li>
+    <li>Exercise #<%= @the_exercise.id %></li>
+  </ul>
+</nav>
+
+<div class="card">
+  <header>
+    <h1>
+      Exercise #<%= @the_exercise.id %> details
+    </h1>
+  </header>
+
+  <dl>
+    <dt>
+      Name
+    </dt>
+    <dd>
+      <%= @the_exercise.name %>
+    </dd>
+
+    <dt>
+      Muscle group
+    </dt>
+    <dd>
+      <%= @the_exercise.muscle_group %>
+    </dd>
+
+    <dt>
+      Equipment
+    </dt>
+    <dd>
+      <%= @the_exercise.equipment %>
+    </dd>
+
+    <dt>
+      Created at
+    </dt>
+    <dd>
+      <%= time_ago_in_words(@the_exercise.created_at) %> ago
+    </dd>
+
+    <dt>
+      Updated at
+    </dt>
+    <dd>
+      <%= time_ago_in_words(@the_exercise.updated_at) %> ago
+    </dd>
+  </dl>
+
+  <p>
+    <a href="/delete_exercise/<%= @the_exercise.id %>" class="btn btn-outline">
+      Delete exercise
+    </a>
+  </p>
+</div>
+
+<div class="card">
+  <header>
+    <h2>
+      Edit exercise
+    </h2>
+  </header>
+
+  <form action="/modify_exercise/<%= @the_exercise.id %>" method="post">
+    <div>
+      <label for="name_field">
+        Name
+      </label>
+
+      <input type="text" id="name_field" name="name_param" value="<%= @the_exercise.name %>">
+    </div>
+
+    <div>
+      <label for="muscle_group_field">
+        Muscle group
+      </label>
+
+      <input type="text" id="muscle_group_field" name="muscle_group_param" value="<%= @the_exercise.muscle_group %>">
+    </div>
+
+    <div>
+      <label for="equipment_field">
+        Equipment
+      </label>
+
+      <input type="text" id="equipment_field" name="equipment_param" value="<%= @the_exercise.equipment %>">
+    </div>
+
+    <button type="submit">
+      Update exercise
+    </button>
+  </form>
+</div>

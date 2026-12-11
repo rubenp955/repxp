@@ -1,0 +1,79 @@
+<div class="card">
+  <header>
+    <h1>
+      List of all routine exercises
+    </h1>
+  </header>
+
+  <ul>
+    <% @list_of_routine_exercises.each do |a_routine_exercise| %>
+      <li>
+        <a href="/routine_exercises/<%= a_routine_exercise.id %>">
+          Routine exercise #<%= a_routine_exercise.id %>
+        </a>
+      </li>
+    <% end %>
+  </ul>
+</div>
+
+<div class="card">
+  <header>
+    <h2>
+      Add a new routine exercise
+    </h2>
+  </header>
+
+  <form action="/insert_routine_exercise" method="post">
+    <div>
+      <label for="routine_id_field">
+        Routine
+      </label>
+
+      <input type="number" id="routine_id_field" name="routine_id_param">
+    </div>
+
+    <div>
+      <label for="exercise_id_field">
+        Exercise
+      </label>
+
+      <input type="number" id="exercise_id_field" name="exercise_id_param">
+    </div>
+
+    <div>
+      <label for="position_field">
+        Position
+      </label>
+
+      <input type="number" id="position_field" name="position_param">
+    </div>
+
+    <div>
+      <label for="target_sets_field">
+        Target sets
+      </label>
+
+      <input type="number" id="target_sets_field" name="target_sets_param">
+    </div>
+
+    <div>
+      <label for="target_rep_min_field">
+        Target rep min
+      </label>
+
+      <input type="number" id="target_rep_min_field" name="target_rep_min_param">
+    </div>
+
+    <div>
+      <label for="target_rep_max_field">
+        Target rep max
+      </label>
+
+      <input type="number" id="target_rep_max_field" name="target_rep_max_param">
+    </div>
+
+    <button type="submit">
+      Create routine exercise
+    </button>
+  </form>
+</div>

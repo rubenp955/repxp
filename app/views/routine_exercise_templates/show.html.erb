@@ -1,0 +1,140 @@
+<nav aria-label="breadcrumb">
+  <ul>
+    <li><a href="/routine_exercises">Routine exercises</a></li>
+    <li>Routine exercise #<%= @the_routine_exercise.id %></li>
+  </ul>
+</nav>
+
+<div class="card">
+  <header>
+    <h1>
+      Routine exercise #<%= @the_routine_exercise.id %> details
+    </h1>
+  </header>
+
+  <dl>
+    <dt>
+      Routine
+    </dt>
+    <dd>
+      <%= @the_routine_exercise.routine_id %>
+    </dd>
+
+    <dt>
+      Exercise
+    </dt>
+    <dd>
+      <%= @the_routine_exercise.exercise_id %>
+    </dd>
+
+    <dt>
+      Position
+    </dt>
+    <dd>
+      <%= @the_routine_exercise.position %>
+    </dd>
+
+    <dt>
+      Target sets
+    </dt>
+    <dd>
+      <%= @the_routine_exercise.target_sets %>
+    </dd>
+
+    <dt>
+      Target rep min
+    </dt>
+    <dd>
+      <%= @the_routine_exercise.target_rep_min %>
+    </dd>
+
+    <dt>
+      Target rep max
+    </dt>
+    <dd>
+      <%= @the_routine_exercise.target_rep_max %>
+    </dd>
+
+    <dt>
+      Created at
+    </dt>
+    <dd>
+      <%= time_ago_in_words(@the_routine_exercise.created_at) %> ago
+    </dd>
+
+    <dt>
+      Updated at
+    </dt>
+    <dd>
+      <%= time_ago_in_words(@the_routine_exercise.updated_at) %> ago
+    </dd>
+  </dl>
+
+  <p>
+    <a href="/delete_routine_exercise/<%= @the_routine_exercise.id %>" class="btn btn-outline">
+      Delete routine exercise
+    </a>
+  </p>
+</div>
+
+<div class="card">
+  <header>
+    <h2>
+      Edit routine exercise
+    </h2>
+  </header>
+
+  <form action="/modify_routine_exercise/<%= @the_routine_exercise.id %>" method="post">
+    <div>
+      <label for="routine_id_field">
+        Routine
+      </label>
+
+      <input type="number" id="routine_id_field" name="routine_id_param" value="<%= @the_routine_exercise.routine_id %>">
+    </div>
+
+    <div>
+      <label for="exercise_id_field">
+        Exercise
+      </label>
+
+      <input type="number" id="exercise_id_field" name="exercise_id_param" value="<%= @the_routine_exercise.exercise_id %>">
+    </div>
+
+    <div>
+      <label for="position_field">
+        Position
+      </label>
+
+      <input type="number" id="position_field" name="position_param" value="<%= @the_routine_exercise.position %>">
+    </div>
+
+    <div>
+      <label for="target_sets_field">
+        Target sets
+      </label>
+
+      <input type="number" id="target_sets_field" name="target_sets_param" value="<%= @the_routine_exercise.target_sets %>">
+    </div>
+
+    <div>
+      <label for="target_rep_min_field">
+        Target rep min
+      </label>
+
+      <input type="number" id="target_rep_min_field" name="target_rep_min_param" value="<%= @the_routine_exercise.target_rep_min %>">
+    </div>
+
+    <div>
+      <label for="target_rep_max_field">
+        Target rep max
+      </label>
+
+      <input type="number" id="target_rep_max_field" name="target_rep_max_param" value="<%= @the_routine_exercise.target_rep_max %>">
+    </div>
+
+    <button type="submit">
+      Update routine exercise
+    </button>
+  </form>
+</div>

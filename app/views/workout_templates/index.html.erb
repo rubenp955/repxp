@@ -1,0 +1,71 @@
+<div class="card">
+  <header>
+    <h1>
+      List of all workouts
+    </h1>
+  </header>
+
+  <ul>
+    <% @list_of_workouts.each do |a_workout| %>
+      <li>
+        <a href="/workouts/<%= a_workout.id %>">
+          Workout #<%= a_workout.id %>
+        </a>
+      </li>
+    <% end %>
+  </ul>
+</div>
+
+<div class="card">
+  <header>
+    <h2>
+      Add a new workout
+    </h2>
+  </header>
+
+  <form action="/insert_workout" method="post">
+    <div>
+      <label for="user_id_field">
+        User
+      </label>
+
+      <input type="number" id="user_id_field" name="user_id_param">
+    </div>
+
+    <div>
+      <label for="routine_id_field">
+        Routine
+      </label>
+
+      <input type="number" id="routine_id_field" name="routine_id_param">
+    </div>
+
+    <div>
+      <label for="started_at_field">
+        Started at
+      </label>
+
+      <input type="datetime-local" id="started_at_field" name="started_at_param">
+    </div>
+
+    <div>
+      <label for="completed_at_field">
+        Completed at
+      </label>
+
+      <input type="datetime-local" id="completed_at_field" name="completed_at_param">
+    </div>
+
+    <div>
+      <label for="session_note_field">
+        Session note
+      </label>
+
+      <textarea id="session_note_field" name="session_note_param" rows="3"></textarea>
+    </div>
+
+    <button type="submit">
+      Create workout
+    </button>
+  </form>
+</div>

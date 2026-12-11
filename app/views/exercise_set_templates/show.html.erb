@@ -1,0 +1,125 @@
+<nav aria-label="breadcrumb">
+  <ul>
+    <li><a href="/exercise_sets">Exercise sets</a></li>
+    <li>Exercise set #<%= @the_exercise_set.id %></li>
+  </ul>
+</nav>
+
+<div class="card">
+  <header>
+    <h1>
+      Exercise set #<%= @the_exercise_set.id %> details
+    </h1>
+  </header>
+
+  <dl>
+    <dt>
+      Workout exercise
+    </dt>
+    <dd>
+      <%= @the_exercise_set.workout_exercise_id %>
+    </dd>
+
+    <dt>
+      Set number
+    </dt>
+    <dd>
+      <%= @the_exercise_set.set_number %>
+    </dd>
+
+    <dt>
+      Weight
+    </dt>
+    <dd>
+      <%= @the_exercise_set.weight %>
+    </dd>
+
+    <dt>
+      Reps
+    </dt>
+    <dd>
+      <%= @the_exercise_set.reps %>
+    </dd>
+
+    <dt>
+      Completed
+    </dt>
+    <dd>
+      <%= @the_exercise_set.completed %>
+    </dd>
+
+    <dt>
+      Created at
+    </dt>
+    <dd>
+      <%= time_ago_in_words(@the_exercise_set.created_at) %> ago
+    </dd>
+
+    <dt>
+      Updated at
+    </dt>
+    <dd>
+      <%= time_ago_in_words(@the_exercise_set.updated_at) %> ago
+    </dd>
+  </dl>
+
+  <p>
+    <a href="/delete_exercise_set/<%= @the_exercise_set.id %>" class="btn btn-outline">
+      Delete exercise set
+    </a>
+  </p>
+</div>
+
+<div class="card">
+  <header>
+    <h2>
+      Edit exercise set
+    </h2>
+  </header>
+
+  <form action="/modify_exercise_set/<%= @the_exercise_set.id %>" method="post">
+    <div>
+      <label for="workout_exercise_id_field">
+        Workout exercise
+      </label>
+
+      <input type="number" id="workout_exercise_id_field" name="workout_exercise_id_param" value="<%= @the_exercise_set.workout_exercise_id %>">
+    </div>
+
+    <div>
+      <label for="set_number_field">
+        Set number
+      </label>
+
+      <input type="number" id="set_number_field" name="set_number_param" value="<%= @the_exercise_set.set_number %>">
+    </div>
+
+    <div>
+      <label for="weight_field">
+        Weight
+      </label>
+
+      <input type="text" id="weight_field" name="weight_param" value="<%= @the_exercise_set.weight %>">
+    </div>
+
+    <div>
+      <label for="reps_field">
+        Reps
+      </label>
+
+      <input type="number" id="reps_field" name="reps_param" value="<%= @the_exercise_set.reps %>">
+    </div>
+
+    <div>
+      <input type="checkbox" id="completed_field" name="completed_param" value="1" <%= "checked" if @the_exercise_set.completed %>>
+
+      <label for="completed_field">
+        Completed
+      </label>
+    </div>
+
+    <button type="submit">
+      Update exercise set
+    </button>
+  </form>
+</div>

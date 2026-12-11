@@ -1,0 +1,55 @@
+<div class="card">
+  <header>
+    <h1>
+      List of all exercises
+    </h1>
+  </header>
+
+  <ul>
+    <% @list_of_exercises.each do |an_exercise| %>
+      <li>
+        <a href="/exercises/<%= an_exercise.id %>">
+          Exercise #<%= an_exercise.id %>
+        </a>
+      </li>
+    <% end %>
+  </ul>
+</div>
+
+<div class="card">
+  <header>
+    <h2>
+      Add a new exercise
+    </h2>
+  </header>
+
+  <form action="/insert_exercise" method="post">
+    <div>
+      <label for="name_field">
+        Name
+      </label>
+
+      <input type="text" id="name_field" name="name_param">
+    </div>
+
+    <div>
+      <label for="muscle_group_field">
+        Muscle group
+      </label>
+
+      <input type="text" id="muscle_group_field" name="muscle_group_param">
+    </div>
+
+    <div>
+      <label for="equipment_field">
+        Equipment
+      </label>
+
+      <input type="text" id="equipment_field" name="equipment_param">
+    </div>
+
+    <button type="submit">
+      Create exercise
+    </button>
+  </form>
+</div>

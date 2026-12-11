@@ -1,0 +1,80 @@
+<nav aria-label="breadcrumb">
+  <ul>
+    <li><a href="/routines">Routines</a></li>
+    <li>Routine #<%= @the_routine.id %></li>
+  </ul>
+</nav>
+
+<div class="card">
+  <header>
+    <h1>
+      Routine #<%= @the_routine.id %> details
+    </h1>
+  </header>
+
+  <dl>
+    <dt>
+      User
+    </dt>
+    <dd>
+      <%= @the_routine.user_id %>
+    </dd>
+
+    <dt>
+      Name
+    </dt>
+    <dd>
+      <%= @the_routine.name %>
+    </dd>
+
+    <dt>
+      Created at
+    </dt>
+    <dd>
+      <%= time_ago_in_words(@the_routine.created_at) %> ago
+    </dd>
+
+    <dt>
+      Updated at
+    </dt>
+    <dd>
+      <%= time_ago_in_words(@the_routine.updated_at) %> ago
+    </dd>
+  </dl>
+
+  <p>
+    <a href="/delete_routine/<%= @the_routine.id %>" class="btn btn-outline">
+      Delete routine
+    </a>
+  </p>
+</div>
+
+<div class="card">
+  <header>
+    <h2>
+      Edit routine
+    </h2>
+  </header>
+
+  <form action="/modify_routine/<%= @the_routine.id %>" method="post">
+    <div>
+      <label for="user_id_field">
+        User
+      </label>
+
+      <input type="number" id="user_id_field" name="user_id_param" value="<%= @the_routine.user_id %>">
+    </div>
+
+    <div>
+      <label for="name_field">
+        Name
+      </label>
+
+      <input type="text" id="name_field" name="name_param" value="<%= @the_routine.name %>">
+    </div>
+
+    <button type="submit">
+      Update routine
+    </button>
+  </form>
+</div>

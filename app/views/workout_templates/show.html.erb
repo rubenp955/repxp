@@ -1,0 +1,125 @@
+<nav aria-label="breadcrumb">
+  <ul>
+    <li><a href="/workouts">Workouts</a></li>
+    <li>Workout #<%= @the_workout.id %></li>
+  </ul>
+</nav>
+
+<div class="card">
+  <header>
+    <h1>
+      Workout #<%= @the_workout.id %> details
+    </h1>
+  </header>
+
+  <dl>
+    <dt>
+      User
+    </dt>
+    <dd>
+      <%= @the_workout.user_id %>
+    </dd>
+
+    <dt>
+      Routine
+    </dt>
+    <dd>
+      <%= @the_workout.routine_id %>
+    </dd>
+
+    <dt>
+      Started at
+    </dt>
+    <dd>
+      <%= @the_workout.started_at %>
+    </dd>
+
+    <dt>
+      Completed at
+    </dt>
+    <dd>
+      <%= @the_workout.completed_at %>
+    </dd>
+
+    <dt>
+      Session note
+    </dt>
+    <dd>
+      <%= @the_workout.session_note %>
+    </dd>
+
+    <dt>
+      Created at
+    </dt>
+    <dd>
+      <%= time_ago_in_words(@the_workout.created_at) %> ago
+    </dd>
+
+    <dt>
+      Updated at
+    </dt>
+    <dd>
+      <%= time_ago_in_words(@the_workout.updated_at) %> ago
+    </dd>
+  </dl>
+
+  <p>
+    <a href="/delete_workout/<%= @the_workout.id %>" class="btn btn-outline">
+      Delete workout
+    </a>
+  </p>
+</div>
+
+<div class="card">
+  <header>
+    <h2>
+      Edit workout
+    </h2>
+  </header>
+
+  <form action="/modify_workout/<%= @the_workout.id %>" method="post">
+    <div>
+      <label for="user_id_field">
+        User
+      </label>
+
+      <input type="number" id="user_id_field" name="user_id_param" value="<%= @the_workout.user_id %>">
+    </div>
+
+    <div>
+      <label for="routine_id_field">
+        Routine
+      </label>
+
+      <input type="number" id="routine_id_field" name="routine_id_param" value="<%= @the_workout.routine_id %>">
+    </div>
+
+    <div>
+      <label for="started_at_field">
+        Started at
+      </label>
+
+      <input type="datetime-local" id="started_at_field" name="started_at_param" value="<%= @the_workout.started_at %>">
+    </div>
+
+    <div>
+      <label for="completed_at_field">
+        Completed at
+      </label>
+
+      <input type="datetime-local" id="completed_at_field" name="completed_at_param" value="<%= @the_workout.completed_at %>">
+    </div>
+
+    <div>
+      <label for="session_note_field">
+        Session note
+      </label>
+
+      <textarea id="session_note_field" name="session_note_param"><%= @the_workout.session_note %></textarea>
+    </div>
+
+    <button type="submit">
+      Update workout
+    </button>
+  </form>
+</div>

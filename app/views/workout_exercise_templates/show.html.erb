@@ -1,0 +1,110 @@
+<nav aria-label="breadcrumb">
+  <ul>
+    <li><a href="/workout_exercises">Workout exercises</a></li>
+    <li>Workout exercise #<%= @the_workout_exercise.id %></li>
+  </ul>
+</nav>
+
+<div class="card">
+  <header>
+    <h1>
+      Workout exercise #<%= @the_workout_exercise.id %> details
+    </h1>
+  </header>
+
+  <dl>
+    <dt>
+      Workout
+    </dt>
+    <dd>
+      <%= @the_workout_exercise.workout_id %>
+    </dd>
+
+    <dt>
+      Exercise
+    </dt>
+    <dd>
+      <%= @the_workout_exercise.exercise_id %>
+    </dd>
+
+    <dt>
+      Position
+    </dt>
+    <dd>
+      <%= @the_workout_exercise.position %>
+    </dd>
+
+    <dt>
+      Note
+    </dt>
+    <dd>
+      <%= @the_workout_exercise.note %>
+    </dd>
+
+    <dt>
+      Created at
+    </dt>
+    <dd>
+      <%= time_ago_in_words(@the_workout_exercise.created_at) %> ago
+    </dd>
+
+    <dt>
+      Updated at
+    </dt>
+    <dd>
+      <%= time_ago_in_words(@the_workout_exercise.updated_at) %> ago
+    </dd>
+  </dl>
+
+  <p>
+    <a href="/delete_workout_exercise/<%= @the_workout_exercise.id %>" class="btn btn-outline">
+      Delete workout exercise
+    </a>
+  </p>
+</div>
+
+<div class="card">
+  <header>
+    <h2>
+      Edit workout exercise
+    </h2>
+  </header>
+
+  <form action="/modify_workout_exercise/<%= @the_workout_exercise.id %>" method="post">
+    <div>
+      <label for="workout_id_field">
+        Workout
+      </label>
+
+      <input type="number" id="workout_id_field" name="workout_id_param" value="<%= @the_workout_exercise.workout_id %>">
+    </div>
+
+    <div>
+      <label for="exercise_id_field">
+        Exercise
+      </label>
+
+      <input type="number" id="exercise_id_field" name="exercise_id_param" value="<%= @the_workout_exercise.exercise_id %>">
+    </div>
+
+    <div>
+      <label for="position_field">
+        Position
+      </label>
+
+      <input type="number" id="position_field" name="position_param" value="<%= @the_workout_exercise.position %>">
+    </div>
+
+    <div>
+      <label for="note_field">
+        Note
+      </label>
+
+      <textarea id="note_field" name="note_param"><%= @the_workout_exercise.note %></textarea>
+    </div>
+
+    <button type="submit">
+      Update workout exercise
+    </button>
+  </form>
+</div>
