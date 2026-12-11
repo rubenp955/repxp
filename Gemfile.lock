@@ -519,6 +519,7 @@ DEPENDENCIES
   cgi
   debug
   dev_toolbar (~> 3.0.0)
+  devise (~> 5.0)
   dotenv
   draft_generators (~> 0.0.7)
   grade_runner (~> 0.0.16)
